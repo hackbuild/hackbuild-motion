@@ -324,11 +324,17 @@ export interface Obstacle {
 
 /** Steering settings: cruise speed, stop distance, obstacle clearance and influence, turn rates, and an optional fence. */
 export interface SteerParams {
+  /** Cruise speed, m/s; it slows when facing away from the goal and on the last metre. Default 1.6. */
   speed: number;
+  /** Within this distance of the goal it stops and reports arrived, meters. Default 0.3. */
   stopDistance: number;
+  /** Margin kept outside each obstacle's radius, meters. Default 0.3. */
   clearance: number;
+  /** How far past the clearance an obstacle starts to push, and how far inside the fence the fence does, meters. Default 1.6. */
   influence: number;
+  /** Turn rate cap at a walk (1.5 m/s and under), rad/s. Default 3.2. */
   turnSlow: number;
+  /** Turn rate cap at a run (4.5 m/s and over), rad/s; blended in between. Default 1.6. */
   turnFast: number;
   /** Fence radius around the origin, 0 for none. */
   fence: number;

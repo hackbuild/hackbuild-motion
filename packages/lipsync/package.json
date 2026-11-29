@@ -1,6 +1,6 @@
 {
   "name": "@hackbuild/lipsync",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Viseme driver: timed words, phonemes or visemes from a TTS engine with coarticulation, or the audio level when no timings exist, out to Oculus visemes, VRM vowels or ARKit blendshapes.",
   "type": "module",
   "license": "MIT",

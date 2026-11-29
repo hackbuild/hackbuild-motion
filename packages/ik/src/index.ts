@@ -52,7 +52,9 @@ export type JointLimit = { kind: "none" } | { kind: "cone"; max: number } | { ki
 
 /** Iteration cap and goal tolerance in meters for `fabrik` and `ccd`. */
 export interface ChainOptions {
+  /** Most solver passes before it stops. Default 32. */
   iterations?: number;
+  /** Stop once the end is this close to the target, meters. Default 0.0001. */
   tolerance?: number;
 }
 

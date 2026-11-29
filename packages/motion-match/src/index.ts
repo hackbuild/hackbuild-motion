@@ -166,8 +166,11 @@ export const DEFAULT_PARAMS: MatcherParams = { searchInterval: 0.1, halflife: 0.
 
 /** Options of a new matcher: config, params, start frame and capabilities. */
 export interface MatcherOptions {
+  /** Feature layout and search settings: trajectory sample times, feature weights, ignore window, box sizes. */
   config?: Partial<MatchConfig>;
+  /** Search interval, inertialization and trajectory halflives, and the improvement a jump needs. Defaults 0.1 s, 0.1 s, 0.25 s and 0.05. */
   params?: Partial<MatcherParams>;
+  /** Where it starts: clip and frame in the set, root position x, z in meters and yaw in radians. Default all 0. */
   start?: { clip?: number; frame?: number; x?: number; z?: number; yaw?: number };
   /** What the clip set can do; a set without turn in place clips should say so. */
   capabilities?: Partial<Capabilities>;

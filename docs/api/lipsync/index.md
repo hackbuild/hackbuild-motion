@@ -286,11 +286,11 @@ Timing, smoothing and gain options of `LipSync`.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-blend"></a> `blend?` | `number` | Coarticulation overlap in seconds. Default 0.07. |
-| <a id="property-fall"></a> `fall?` | `number` | - |
+| <a id="property-fall"></a> `fall?` | `number` | Fall half-life of the output, seconds. Default 0.06. |
 | <a id="property-gain"></a> `gain?` | `number` | Level to openness gain. Default 6. |
 | <a id="property-gate"></a> `gate?` | `number` | Audio level below this is silence. Default 0.015. |
 | <a id="property-lead"></a> `lead?` | `number` | Seconds the mouth leads the sound. Default 0.04 (inferred; visible speech leads audio). |
-| <a id="property-rise"></a> `rise?` | `number` | Rise and fall half-lives of the output, seconds. Defaults 0.02 and 0.06. |
+| <a id="property-rise"></a> `rise?` | `number` | Rise half-life of the output, seconds. Default 0.02. |
 | <a id="property-strength"></a> `strength?` | `number` | Output scale, 0 to 1. Default 1. |
 
 ***

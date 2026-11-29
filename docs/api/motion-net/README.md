@@ -318,9 +318,9 @@ Options of `loadWeights`: the two parts, an optional SHA-256 and progress and li
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-bin"></a> `bin` | [`Source`](#source) | - |
-| <a id="property-fetch"></a> `fetch?` | (`input`, `init?`) => `Promise`\<`Response`\> | - |
-| <a id="property-manifest"></a> `manifest` | [`Manifest`](#manifest) \| [`Source`](#source) | - |
+| <a id="property-bin"></a> `bin` | [`Source`](#source) | The weights' binary: a URL, its bytes, or a File or Blob. |
+| <a id="property-fetch"></a> `fetch?` | (`input`, `init?`) => `Promise`\<`Response`\> | The fetch used for URL sources; default the global one. |
+| <a id="property-manifest"></a> `manifest` | [`Manifest`](#manifest) \| [`Source`](#source) | The weights' JSON manifest: a URL, its bytes, a File, or the parsed object. |
 | <a id="property-onlicence"></a> `onLicence?` | (`text`) => `void` | Receives the licence line on the first load in this page; console.info otherwise. |
 | <a id="property-onprogress"></a> `onProgress?` | (`loaded`, `total`) => `void` | Download progress for URL sources, bytes so far and total (0 when unknown). |
 | <a id="property-sha256"></a> `sha256?` | `string` | Expected SHA-256 of the binary in hex; checked when given. |

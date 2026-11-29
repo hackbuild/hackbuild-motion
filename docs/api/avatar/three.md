@@ -544,11 +544,11 @@ Name, resource path, manager, dropped textures, VRM hook, repair and normalize o
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-files"></a> `files?` | [`FileTextures`](#filetextures) | From `managerForFiles`: its manager is used, and missing color maps are filled from the dropped files. |
-| <a id="property-manager-1"></a> `manager?` | `LoadingManager` | - |
+| <a id="property-manager-1"></a> `manager?` | `LoadingManager` | A three.js loading manager for the file and its textures; default the one `files` carries, else three's own. |
 | <a id="property-name"></a> `name?` | `string` | File name, used to sniff when the bytes say nothing and to clean texture names. |
-| <a id="property-normalize"></a> `normalize?` | [`NormalizeOptions`](#normalizeoptions) | - |
+| <a id="property-normalize"></a> `normalize?` | [`NormalizeOptions`](#normalizeoptions) | How a humanoid is brought to the shared rig: head height, T pose arms, straight legs, unit. |
 | <a id="property-path"></a> `path?` | `string` | Resource path for relative references. |
-| <a id="property-repair-1"></a> `repair?` | `false` \| [`RepairOptions`](#repairoptions) | - |
+| <a id="property-repair-1"></a> `repair?` | `false` \| [`RepairOptions`](#repairoptions) | Material fixes after load (cutout alpha, double sided meshes, broken textures); false skips them. Default on. |
 | <a id="property-vrm-1"></a> `vrm?` | [`VrmHook`](#vrmhook) | From `@hackbuild/avatar/vrm`; without it a VRM loads as plain glTF. |
 
 ***

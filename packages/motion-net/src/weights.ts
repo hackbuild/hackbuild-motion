@@ -76,7 +76,9 @@ export interface Weights {
 
 /** Options of `loadWeights`: the two parts, an optional SHA-256 and progress and licence callbacks. */
 export interface LoadOptions {
+  /** The weights' JSON manifest: a URL, its bytes, a File, or the parsed object. */
   manifest: Source | Manifest;
+  /** The weights' binary: a URL, its bytes, or a File or Blob. */
   bin: Source;
   /** Expected SHA-256 of the binary in hex; checked when given. */
   sha256?: string;
@@ -84,6 +86,7 @@ export interface LoadOptions {
   onLicence?: (text: string) => void;
   /** Download progress for URL sources, bytes so far and total (0 when unknown). */
   onProgress?: (loaded: number, total: number) => void;
+  /** The fetch used for URL sources; default the global one. */
   fetch?: typeof fetch;
 }
 

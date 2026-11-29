@@ -375,8 +375,9 @@ export interface LipSyncOptions {
   lead?: number;
   /** Coarticulation overlap in seconds. Default 0.07. */
   blend?: number;
-  /** Rise and fall half-lives of the output, seconds. Defaults 0.02 and 0.06. */
+  /** Rise half-life of the output, seconds. Default 0.02. */
   rise?: number;
+  /** Fall half-life of the output, seconds. Default 0.06. */
   fall?: number;
   /** Audio level below this is silence. Default 0.015. */
   gate?: number;

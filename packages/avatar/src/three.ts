@@ -655,12 +655,15 @@ export interface LoadOptions {
   name?: string;
   /** Resource path for relative references. */
   path?: string;
+  /** A three.js loading manager for the file and its textures; default the one `files` carries, else three's own. */
   manager?: LoadingManager;
   /** From `managerForFiles`: its manager is used, and missing color maps are filled from the dropped files. */
   files?: FileTextures;
   /** From `@hackbuild/avatar/vrm`; without it a VRM loads as plain glTF. */
   vrm?: VrmHook;
+  /** Material fixes after load (cutout alpha, double sided meshes, broken textures); false skips them. Default on. */
   repair?: RepairOptions | false;
+  /** How a humanoid is brought to the shared rig: head height, T pose arms, straight legs, unit. */
   normalize?: NormalizeOptions;
 }
 

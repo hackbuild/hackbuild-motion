@@ -442,9 +442,9 @@ Options of a new matcher: config, params, start frame and capabilities.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-capabilities-2"></a> `capabilities?` | `Partial`\<[`Capabilities`](#capabilities)\> | What the clip set can do; a set without turn in place clips should say so. |
-| <a id="property-config"></a> `config?` | `Partial`\<[`MatchConfig`](#matchconfig)\> | - |
-| <a id="property-params"></a> `params?` | `Partial`\<[`MatcherParams`](#matcherparams)\> | - |
-| <a id="property-start"></a> `start?` | `object` | - |
+| <a id="property-config"></a> `config?` | `Partial`\<[`MatchConfig`](#matchconfig)\> | Feature layout and search settings: trajectory sample times, feature weights, ignore window, box sizes. |
+| <a id="property-params"></a> `params?` | `Partial`\<[`MatcherParams`](#matcherparams)\> | Search interval, inertialization and trajectory halflives, and the improvement a jump needs. Defaults 0.1 s, 0.1 s, 0.25 s and 0.05. |
+| <a id="property-start"></a> `start?` | `object` | Where it starts: clip and frame in the set, root position x, z in meters and yaw in radians. Default all 0. |
 | `start.clip?` | `number` | - |
 | `start.frame?` | `number` | - |
 | `start.x?` | `number` | - |

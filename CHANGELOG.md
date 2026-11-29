@@ -1,8 +1,19 @@
 # Changelog
 
-Versions follow semver per package. Nothing is published to npm yet.
+Versions follow semver per package; each package is published to npm under @hackbuild.
 
 ## 0.2.0 (unreleased)
+
+### Option docs, 2026-11-29
+
+- every option of `@hackbuild/avatar` (`LoadOptions`), `@hackbuild/retarget`
+  (`Skeleton`, `Clip`), `@hackbuild/ik` (`ChainOptions`), `@hackbuild/gait`
+  (`SteerParams`), `@hackbuild/lipsync` (`LipSyncOptions`),
+  `@hackbuild/motion-match` (`MatcherOptions`) and `@hackbuild/motion-net`
+  (`LoadOptions`) carries a doc line with its unit and default, and every
+  Vue prop of `@hackbuild/motion-views` one too. Patch releases: avatar
+  0.1.5, retarget, ik, gait, lipsync and motion-match 0.1.3, motion-net
+  0.2.3; avatar-host 0.1.7 and motion-views 0.1.6 move their pins.
 
 ### Follow camera switch, 2026-11-24
 

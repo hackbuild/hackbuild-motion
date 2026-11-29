@@ -271,7 +271,7 @@ Local rotations and translations per frame.
 | ------ | ------ | ------ |
 | <a id="property-moves"></a> `moves` | `Uint8Array` | 1 for joints whose translation is keyed. |
 | <a id="property-rotations"></a> `rotations` | `Float64Array` | `frames x joints x 4`. |
-| <a id="property-times"></a> `times` | `Float64Array` | - |
+| <a id="property-times"></a> `times` | `Float64Array` | Frame times in seconds, one per frame. |
 | <a id="property-translations"></a> `translations` | `Float64Array` | `frames x joints x 3`. |
 
 ***
@@ -317,7 +317,7 @@ Joints with rest transforms; parents come before children.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-names"></a> `names` | `string`[] | - |
+| <a id="property-names"></a> `names` | `string`[] | Joint names, in joint order; humanoid names map to the shared rig. |
 | <a id="property-parents"></a> `parents` | `Int32Array` | Parent index per joint, -1 for a root. |
 | <a id="property-restr"></a> `restR` | `Float64Array` | Rest rotation `x y z w` per joint. |
 | <a id="property-restt"></a> `restT` | `Float64Array` | Rest translation `x y z` per joint. |

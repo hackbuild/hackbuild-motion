@@ -22,6 +22,7 @@ export function loadSync(source: ArrayBuffer | ArrayBufferView | WebAssembly.Mod
 
 /** Joints with rest transforms; parents come before children. */
 export interface Skeleton {
+  /** Joint names, in joint order; humanoid names map to the shared rig. */
   names: string[];
   /** Parent index per joint, -1 for a root. */
   parents: Int32Array;
@@ -33,6 +34,7 @@ export interface Skeleton {
 
 /** Local rotations and translations per frame. */
 export interface Clip {
+  /** Frame times in seconds, one per frame. */
   times: Float64Array;
   /** `frames x joints x 4`. */
   rotations: Float64Array;

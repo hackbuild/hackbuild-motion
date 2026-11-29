@@ -87,10 +87,10 @@ Iteration cap and goal tolerance in meters for `fabrik` and `ccd`.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-iterations"></a> `iterations?` | `number` |
-| <a id="property-tolerance"></a> `tolerance?` | `number` |
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-iterations"></a> `iterations?` | `number` | Most solver passes before it stops. Default 32. |
+| <a id="property-tolerance"></a> `tolerance?` | `number` | Stop once the end is this close to the target, meters. Default 0.0001. |
 
 ***
 
