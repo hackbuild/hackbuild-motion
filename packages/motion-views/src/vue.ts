@@ -13,6 +13,7 @@ export const CharacterStage = defineComponent({
     name: { type: String, default: undefined },
     src: { type: String, default: undefined },
     framing: { type: String as PropType<Framing>, default: "bust" },
+    /** The buttons under the stage, each a gesture or a clip: wave, nod, sit and the rest. */
     verbs: { type: Array as PropType<readonly Verb[]>, default: () => DEFAULT_VERBS },
     drop: { type: Boolean, default: true },
     /** Stage options: the vrm hook, lights, follow, hello. */
@@ -65,6 +66,7 @@ export const AvatarDrop = defineComponent({
   props: {
     go: { type: Boolean, default: false },
     label: { type: String, default: undefined },
+    /** The pick button's words, the empty zone's line, whether pick is the pink action, and the body load options. */
     options: { type: Object as PropType<AvatarDropOptions>, default: () => ({}) },
   },
   emits: ["picked", "checked", "failed", "use"],
@@ -91,8 +93,10 @@ export const AvatarDrop = defineComponent({
 export const ClipStrip = defineComponent({
   name: "ClipStrip",
   props: {
+    /** The clips to pick from, each with its still and, optionally, a loader for its animation. */
     items: { type: Array as PropType<readonly StripItem[]>, default: () => [] },
     current: { type: String as PropType<string | null>, default: null },
+    /** Whether the play button shows as playing. */
     playing: { type: Boolean, default: false },
     go: { type: Boolean, default: true },
     label: { type: String, default: "clips" },
