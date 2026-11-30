@@ -1,0 +1,131 @@
+# @hackbuild/live2d
+
+Show a Live2D Cubism model in a canvas and drive its expressions, motions, gaze and mouth.
+
+[![npm](https://img.shields.io/npm/v/@hackbuild/live2d)](https://www.npmjs.com/package/@hackbuild/live2d) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 11.0 kB measured](https://img.shields.io/badge/gzip-11.0%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+
+## What it does
+
+- Opens a Cubism 3 or later model from a zip, a dropped folder or the URL of its `.model3.json`, and lists the files it names that are missing instead of failing.
+- Draws it with a WebGL renderer written for this package: render order, opacity, multiply and screen colours, the normal, additive and multiplicative blend modes, and clipping masks through the stencil buffer.
+- Plays `.motion3.json` motions (linear, bezier, stepped and inverse stepped segments, fades, loops, part opacity and pose groups) and `.exp3.json` expressions (add, multiply, overwrite).
+- Blinks, breathes and plays the idle group on its own; turns toward a point; opens the mouth from a level you pass, such as a lip sync output.
+- Leaves Live2D's own runtime, the Cubism Core, outside the package: it loads from cubism.live2d.com when a model opens, under Live2D's licence.
+
+## Install
+
+```sh
+npm install @hackbuild/live2d
+```
+
+It has no dependencies. The Cubism Core is Live2D's and ships outside npm: `loadCubismCore` adds Live2D's script to the page from `https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js` the first time a model opens, and `onLicence` receives the line to show. Pass `url` to load it from your own copy, or `core` when it is already on the page.
+
+## Quick start
+
+```ts
+import { createLive2D, filesFrom, modelFromFiles } from "@hackbuild/live2d";
+
+const canvas = document.querySelector<HTMLCanvasElement>("canvas")!;
+const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+
+// a .zip of a cubism 3 or later model, or its folder (input webkitdirectory)
+input.addEventListener("change", async () => {
+  const source = await modelFromFiles(await filesFrom(input.files ?? []));
+  const model = await createLive2D(canvas, source, { frame: "bust", onLicence: (line) => console.info(line) });
+  model.expression(model.expressions[0] ?? null);
+  model.look(0.3, 0.1);
+  let t = 0;
+  setInterval(() => model.mouth(0.5 + 0.5 * Math.sin((t += 0.4))), 60);
+});
+```
+
+## Live example
+
+The demo page opens a model you drop or link, with its expressions, motions, framing and mouth: [hackbuild-motion/live2d](https://hackbuild.github.io/hackbuild-motion/live2d/). No model ships with it, since Live2D's sample models carry Live2D's own licence.
+
+## Concepts
+
+### the files
+
+`filesFrom(fileList)` unpacks a single zip (stored and deflated entries, deflate through the browser's `DecompressionStream`) or keeps a folder's relative paths. `findModel` picks the `.model3.json` nearest the root and names a Cubism 2 model (`.moc`) or a lone `.moc3` plainly. `modelFromFiles` and `modelFromUrl` resolve every reference against the settings file's folder; a missing moc or texture is an error, a missing motion or expression goes into `missing`.
+
+### one frame
+
+Each frame starts from every parameter's default, then the playing motions (the old one fading out under the new), the expression, the blink on the model's `EyeBlink` group, a slow breath on the standard angle and breath parameters, the look target, the mouth on the `LipSync` group, and values held with `set`, each clamped to its range. The Cubism Core then updates the meshes and the renderer draws them.
+
+### the renderer
+
+Drawables are drawn in render order on premultiplied alpha. A drawable with masks first writes its mask meshes into the stencil where their alpha passes one half, then draws where the stencil is set, or where it is not for an inverted mask. `frame("bust")` fits the top half of the model's bounds; `frame("full")` fits all of it.
+
+## API overview
+
+| export | what it does |
+|---|---|
+| [`createLive2D`](../../docs/api/live2d/README.md#createlive2d) | open a model source on a canvas and start it |
+| [`Live2DModel`](../../docs/api/live2d/README.md#live2dmodel) | expression, motion, mouth, look, set, frame, resize, update, dispose |
+| [`modelFromFiles`](../../docs/api/live2d/README.md#modelfromfiles) | a model source from dropped files |
+| [`modelFromUrl`](../../docs/api/live2d/README.md#modelfromurl) | a model source from a `.model3.json` URL |
+| [`filesFrom`](../../docs/api/live2d/README.md#filesfrom) | a zip or a folder's files, by path |
+| [`readZip`](../../docs/api/live2d/README.md#readzip) | stored and deflated zip entries |
+| [`loadCubismCore`](../../docs/api/live2d/README.md#loadcubismcore) | add Live2D's Cubism Core to the page once |
+| [`parseMotion`](../../docs/api/live2d/README.md#parsemotion) | a `.motion3.json` as curves |
+| [`sampleMotion`](../../docs/api/live2d/README.md#samplemotion) | a motion's values and weights at a moment |
+| [`parseExpression`](../../docs/api/live2d/README.md#parseexpression) | a `.exp3.json` |
+| [`Live2DError`](../../docs/api/live2d/README.md#live2derror) | a model this package cannot open, with the reason |
+
+The full reference is in [docs/api/live2d](../../docs/api/live2d/README.md).
+
+## Browser support
+
+| feature | needs | notes |
+|---|---|---|
+| drawing | WebGL 1 with a stencil buffer | 60 frames a second for a 42 parameter model in headless Chrome on an Apple M1 (measured) |
+| deflated zips | `DecompressionStream("deflate-raw")` | Chrome, Edge, Firefox and Safari 16.4 and later (vendor); otherwise drop the folder |
+| the Cubism Core | a network fetch from cubism.live2d.com | or pass `url` or `core` |
+| single file build | `dist/live2d.iife.js` | `HackbuildLive2d` global, runs from file://, the core still loads from Live2D |
+
+## Errors and troubleshooting
+
+| message | cause | what to do |
+|---|---|---|
+| `this is a cubism 2 model (.moc)` | the model is from Cubism 2 | export it from a Cubism 3 or later editor, or use a .moc3 model |
+| `no live2d model here` | the drop holds no `.model3.json` | drop the zip or the whole folder |
+| `the moc ... that the settings name is missing` | the `.moc3` is not where the settings say | keep the folder structure the model came in |
+| `could not read ...moc3: it may be newer than the core` | the model needs a newer Cubism Core | load a newer core with `url` |
+| `the cubism core did not load from cubism.live2d.com` | offline, or the site is blocked | serve the core yourself and pass `url` |
+
+## Works with
+
+- [@hackbuild/lipsync](../lipsync/README.md) gives the mouth level `mouth()` takes.
+- [@hackbuild/motion-views](../motion-views/README.md) holds the character stage a Live2D model can stand in for.
+
+## Changelog and licences
+
+Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LICENSE](../../LICENSE)); this README is CC-BY-4.0 with its code samples also MIT. The renderer, file reader, motion and expression players are written for this package from the published file formats; no Live2D framework code is used. The Cubism Core is Live2D's, under the Live2D Proprietary Software License Agreement, and loads from Live2D at run time; models carry their own licences.
+
+## What is verified, and what is not
+
+### Verified on this machine
+
+| check | result |
+|---|---|
+| `npx vitest run packages/live2d` | 12 of 12 tests pass: paths, a model by a relative url, a stored zip with a macOS folder skipped, model finding and its errors, a missing texture, each segment type, a free bezier, fades, loops, the three expression blends, the blink, the fit (counted) |
+| Live2D's sample model haru (Cubism 3, 42 parameters) from its URL and from a zip, Cubism Core 5.1.0 from cubism.live2d.com, headless Chrome on an Apple M1 | opens in 496 ms on the demo page, lists 8 files the copy lacks, draws clean edges and clipped eyes, expression f04 and the mouth show, the bust frame and the Tap motion play, 4,744 to 11,830 pixels change between frames 250 ms apart, 60 frames a second (measured) |
+
+### Not verified by anything
+
+- Physics (`.physics3.json`) is not run, so hair and cloth do not swing; pose groups switch on motion part opacity only.
+- Only one model has been opened; Cubism 4 and 5 features beyond multiply and screen colours (offscreen blending, newer mask modes) are untested.
+- Nobody has watched it at real frame rate in a visible browser; the checks are headless shots and pixel counts.
+- Motion sound files and user data files are ignored.
+
+## Size budget
+
+| file | gzip (measured) | ceiling |
+|---|---|---|
+| `dist/index.js` (main entry, imports external) | 11,026 bytes | 11,577 bytes |
+| `dist/live2d.iife.js` (single file build) | 10,844 bytes | 11,386 bytes |
+
+Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
+5 percent from its row.

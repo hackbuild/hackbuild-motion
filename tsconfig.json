@@ -11,6 +11,7 @@
     { "path": "packages/presence" },
     { "path": "packages/avatar" },
     { "path": "packages/lipsync" },
+    { "path": "packages/live2d" },
     { "path": "packages/bake" },
     { "path": "packages/environment" },
     { "path": "packages/avatar-host" },

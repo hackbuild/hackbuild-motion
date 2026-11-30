@@ -56,6 +56,12 @@
       "timeoutS": 180
     },
     {
+      "name": "live2d",
+      "what": "a live2d cubism model you drop or link: its expressions, motions, framing and mouth, and it turns toward the pointer. no model ships with the page.",
+      "stage": true,
+      "timeoutS": 60
+    },
+    {
       "name": "character-stage",
       "packages": [
         "motion-views"

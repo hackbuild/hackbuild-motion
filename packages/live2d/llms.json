@@ -1,0 +1,10 @@
+{
+  "mistakes": [
+    "Do not bundle or copy live2dcubismcore.min.js into an app's repository; it is Live2D's, under its own licence. Let `loadCubismCore` add it from cubism.live2d.com, or pass `url` to a copy you are licensed to serve.",
+    "Do not pass Cubism 2 models (`.moc`, `model.json`); this package reads Cubism 3 and later (`.moc3`, `.model3.json`).",
+    "Do not flatten a model's folder when zipping it; references in the `.model3.json` are relative paths and must still resolve.",
+    "Call `resize()` after the canvas changes size on screen, or the model draws stretched.",
+    "Call `dispose()` before opening another model on the same canvas; each model holds its textures and buffers.",
+    "Pass the mouth level every frame while speaking and 0 after; `mouth()` holds its last value."
+  ]
+}

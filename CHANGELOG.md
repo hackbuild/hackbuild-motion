@@ -4,6 +4,15 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Live2D, 2026-11-30
+
+- live2d 0.1.0, new: Live2D Cubism 3 and later models from a zip, a
+  folder or a `.model3.json` URL, drawn by a WebGL renderer written here
+  (render order, blend modes, multiply and screen colours, stencil
+  clipping masks), with motion3 and exp3 players, blink, breath, look
+  and a mouth level. Live2D's Cubism Core loads from cubism.live2d.com
+  at run time and is never bundled. Physics is not run.
+
 ### Option docs, 2026-11-29
 
 - every option of `@hackbuild/avatar` (`LoadOptions`), `@hackbuild/retarget`
@@ -132,6 +141,15 @@ Versions follow semver per package; each package is published to npm under @hack
   face on a viewport under 641 px. The dark scene branch is gone.
 
 ## 0.1.0 (unreleased)
+
+### Live2D, 2026-11-30
+
+- live2d 0.1.0, new: Live2D Cubism 3 and later models from a zip, a
+  folder or a `.model3.json` URL, drawn by a WebGL renderer written here
+  (render order, blend modes, multiply and screen colours, stencil
+  clipping masks), with motion3 and exp3 players, blink, breath, look
+  and a mouth level. Live2D's Cubism Core loads from cubism.live2d.com
+  at run time and is never bundled. Physics is not run.
 
 - repository scaffold: rules, hooks, voice and commit linters, CI.
 - build tools: `tools/build-wasm.mjs` (wasm-pack, inlined base64) and

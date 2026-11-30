@@ -1,0 +1,913 @@
+# @hackbuild/live2d
+
+## Classes
+
+### Blinker
+
+An eye blink in the rhythm people blink: open, then about every 2 to 6 s a
+close of 0.1 s, a hold of 0.05 s and an open of 0.15 s (inferred from
+blink studies). Returns the eye openness, 1 open to 0 shut. `rng` is 0 to 1.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Blinker(rng, now?): Blinker;
+```
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `rng` | () => `number` | `undefined` |
+| `now?` | `number` | `0` |
+
+###### Returns
+
+[`Blinker`](#blinker)
+
+#### Methods
+
+##### open()
+
+```ts
+open(now): number;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `now` | `number` |
+
+###### Returns
+
+`number`
+
+***
+
+### Live2DError
+
+A Live2D model the library cannot open, with the reason in words a page can show.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Live2DError(message): Live2DError;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `message` | `string` |
+
+###### Returns
+
+[`Live2DError`](#live2derror)
+
+###### Overrides
+
+`Error.constructor`
+
+## Interfaces
+
+### CoreModel
+
+One model instance from a moc.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-canvasinfo"></a> `canvasinfo` | `object` |
+| `canvasinfo.CanvasHeight` | `number` |
+| `canvasinfo.CanvasOriginX` | `number` |
+| `canvasinfo.CanvasOriginY` | `number` |
+| `canvasinfo.CanvasWidth` | `number` |
+| `canvasinfo.PixelsPerUnit` | `number` |
+| <a id="property-drawables"></a> `drawables` | `CoreDrawables` |
+| <a id="property-parameters"></a> `parameters` | `CoreParameters` |
+| <a id="property-parts"></a> `parts` | `CoreParts` |
+
+#### Methods
+
+##### release()
+
+```ts
+release(): void;
+```
+
+###### Returns
+
+`void`
+
+##### update()
+
+```ts
+update(): void;
+```
+
+###### Returns
+
+`void`
+
+***
+
+### CoreOptions
+
+Options for [loadCubismCore](#loadcubismcore).
+
+#### Extended by
+
+- [`Live2DOptions`](#live2doptions)
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-onlicence"></a> `onLicence?` | (`text`) => `void` | Called once with [CUBISM\_CORE\_LICENCE](#cubism_core_licence) when the core is added to the page. |
+| <a id="property-url"></a> `url?` | `string` | Where to load the core from. Default [CUBISM\_CORE\_URL](#cubism_core_url). |
+
+***
+
+### CubismCore
+
+The `Live2DCubismCore` global the core script defines.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-moc"></a> `Moc` | `object` & `object` |
+| <a id="property-model"></a> `Model` | `object` |
+| `Model.fromMoc` | (`moc`) => [`CoreModel`](#coremodel) \| `null` |
+| <a id="property-utils"></a> `Utils` | `object` |
+| `Utils.hasBlendAdditiveBit` | (`flags`) => `boolean` |
+| `Utils.hasBlendMultiplicativeBit` | (`flags`) => `boolean` |
+| `Utils.hasIsInvertedMaskBit` | (`flags`) => `boolean` |
+| `Utils.hasIsVisibleBit` | (`flags`) => `boolean` |
+| <a id="property-version"></a> `Version` | `object` |
+| `Version.csmGetVersion` | () => `number` |
+
+***
+
+### Curve
+
+One curve: its target, id, optional own fades and its segments.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-fadein"></a> `fadeIn` | `number` \| `null` |
+| <a id="property-fadeout"></a> `fadeOut` | `number` \| `null` |
+| <a id="property-id"></a> `id` | `string` |
+| <a id="property-segs"></a> `segs` | `Seg`[] |
+| <a id="property-t0"></a> `t0` | `number` |
+| <a id="property-target"></a> `target` | `CurveTarget` |
+| <a id="property-v0"></a> `v0` | `number` |
+
+***
+
+### Expression
+
+A parsed expression.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-fadein-1"></a> `fadeIn` | `number` |
+| <a id="property-fadeout-1"></a> `fadeOut` | `number` |
+| <a id="property-params"></a> `params` | `object`[] |
+
+***
+
+### Live2DModel
+
+A model on a canvas, with its controls.
+
+#### Properties
+
+| Property | Modifier | Type | Description |
+| ------ | ------ | ------ | ------ |
+| <a id="property-coreversion"></a> `coreVersion` | `readonly` | `string` | - |
+| <a id="property-expressions"></a> `expressions` | `readonly` | `string`[] | Expression names from the settings. |
+| <a id="property-missing"></a> `missing` | `readonly` | `string`[] | Files the settings name that the source did not hold. |
+| <a id="property-motions"></a> `motions` | `readonly` | `Record`\<`string`, `number`\> | Motion groups and how many motions each holds that loaded. |
+| <a id="property-name"></a> `name` | `readonly` | `string` | - |
+| <a id="property-parameters-1"></a> `parameters` | `readonly` | `string`[] | Parameter ids. |
+
+#### Methods
+
+##### dispose()
+
+```ts
+dispose(): void;
+```
+
+###### Returns
+
+`void`
+
+##### expression()
+
+```ts
+expression(name): boolean;
+```
+
+Fades to an expression by name, or back to none.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `name` | `string` \| `null` |
+
+###### Returns
+
+`boolean`
+
+##### frame()
+
+```ts
+frame(mode): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `mode` | [`Live2DFrame`](#live2dframe) |
+
+###### Returns
+
+`void`
+
+##### look()
+
+```ts
+look(x, y): void;
+```
+
+Where to look, x and y from -1 to 1 (right and up are positive).
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `x` | `number` |
+| `y` | `number` |
+
+###### Returns
+
+`void`
+
+##### motion()
+
+```ts
+motion(group, index?): boolean;
+```
+
+Plays a motion of a group, by index or at random; returns false when the group has none.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `group` | `string` |
+| `index?` | `number` |
+
+###### Returns
+
+`boolean`
+
+##### mouth()
+
+```ts
+mouth(open): void;
+```
+
+The mouth, 0 shut to 1 open, as from a lip sync level.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `open` | `number` |
+
+###### Returns
+
+`void`
+
+##### resize()
+
+```ts
+resize(): void;
+```
+
+Matches the drawing buffer to the canvas's size on screen.
+
+###### Returns
+
+`void`
+
+##### set()
+
+```ts
+set(id, value): void;
+```
+
+Holds a parameter at a value until set to null.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `value` | `number` \| `null` |
+
+###### Returns
+
+`void`
+
+##### update()
+
+```ts
+update(dt): void;
+```
+
+Advances by dt seconds and draws; the own loop calls it.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `dt` | `number` |
+
+###### Returns
+
+`void`
+
+***
+
+### Live2DOptions
+
+Options for [createLive2D](#createlive2d).
+
+#### Extends
+
+- [`CoreOptions`](#coreoptions)
+
+#### Properties
+
+| Property | Type | Description | Inherited from |
+| ------ | ------ | ------ | ------ |
+| <a id="property-autoplay"></a> `autoplay?` | `boolean` | Idle motions, blink and breath on their own. Default true. | - |
+| <a id="property-core"></a> `core?` | [`CubismCore`](#cubismcore) | A core already loaded; default [loadCubismCore](#loadcubismcore). | - |
+| <a id="property-frame"></a> `frame?` | [`Live2DFrame`](#live2dframe) | Default "full". | - |
+| <a id="property-loop"></a> `loop?` | `boolean` | Run its own animation frame loop. Default true; false means you call `update(dt)`. | - |
+| <a id="property-onlicence-1"></a> `onLicence?` | (`text`) => `void` | Called once with [CUBISM\_CORE\_LICENCE](#cubism_core_licence) when the core is added to the page. | [`CoreOptions`](#coreoptions).[`onLicence`](#property-onlicence) |
+| <a id="property-rng"></a> `rng?` | () => `number` | 0 to 1, for blink timing and idle picks. Default a seeded generator. | - |
+| <a id="property-url-1"></a> `url?` | `string` | Where to load the core from. Default [CUBISM\_CORE\_URL](#cubism_core_url). | [`CoreOptions`](#coreoptions).[`url`](#property-url) |
+
+***
+
+### Model3
+
+The parts of a .model3.json this library reads.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-filereferences"></a> `FileReferences` | `object` |
+| `FileReferences.Expressions?` | `object`[] |
+| `FileReferences.Moc` | `string` |
+| `FileReferences.Motions?` | `Record`\<`string`, `object`[]\> |
+| `FileReferences.Physics?` | `string` |
+| `FileReferences.Pose?` | `string` |
+| `FileReferences.Textures` | `string`[] |
+| <a id="property-groups"></a> `Groups?` | `object`[] |
+| <a id="property-version-1"></a> `Version?` | `number` |
+
+***
+
+### ModelSource
+
+A model ready to open: the settings, the moc bytes, textures, motions, expressions and what was missing.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-expressions-1"></a> `expressions` | `object`[] | - |
+| <a id="property-missing-1"></a> `missing` | `string`[] | Referenced files the source does not hold. |
+| <a id="property-moc-1"></a> `moc` | `ArrayBuffer` | - |
+| <a id="property-motions-1"></a> `motions` | [`MotionRef`](#motionref)[] | - |
+| <a id="property-name-1"></a> `name` | `string` | - |
+| <a id="property-physics"></a> `physics` | `unknown` | - |
+| <a id="property-pose"></a> `pose` | `unknown` | - |
+| <a id="property-settings"></a> `settings` | [`Model3`](#model3) | - |
+| <a id="property-textures"></a> `textures` | `Blob`[] | - |
+
+***
+
+### Motion
+
+A parsed motion.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-curves"></a> `curves` | [`Curve`](#curve)[] |
+| <a id="property-duration"></a> `duration` | `number` |
+| <a id="property-fadein-2"></a> `fadeIn` | `number` |
+| <a id="property-fadeout-2"></a> `fadeOut` | `number` |
+| <a id="property-loop-1"></a> `loop` | `boolean` |
+| <a id="property-restricted"></a> `restricted` | `boolean` |
+
+***
+
+### MotionFrame
+
+What a motion asks for at one moment: parameter values, part opacities and group factors, each with its weight.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-groups-1"></a> `groups` | `Map`\<`string`, `number`\> | Factors for model groups: EyeBlink, LipSync. |
+| <a id="property-params-1"></a> `params` | `Map`\<`string`, \{ `value`: `number`; `weight`: `number`; \}\> | - |
+| <a id="property-parts-1"></a> `parts` | `Map`\<`string`, `number`\> | - |
+
+***
+
+### MotionRef
+
+One motion as the model names it, with its parsed file or null when it is missing.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-fadein-3"></a> `fadeIn?` | `number` |
+| <a id="property-fadeout-3"></a> `fadeOut?` | `number` |
+| <a id="property-file"></a> `file` | `string` |
+| <a id="property-group"></a> `group` | `string` |
+| <a id="property-index"></a> `index` | `number` |
+| <a id="property-json"></a> `json` | `unknown` |
+
+## Type Aliases
+
+### ExpressionBlend
+
+```ts
+type ExpressionBlend = "Add" | "Multiply" | "Overwrite";
+```
+
+How an expression parameter blends.
+
+***
+
+### Live2DFrame
+
+```ts
+type Live2DFrame = "full" | "bust";
+```
+
+How much of the model the canvas shows: all of it, or the head and shoulders.
+
+***
+
+### ModelFiles
+
+```ts
+type ModelFiles = Map<string, Blob>;
+```
+
+A model's files by path, relative to the archive or folder root, with forward slashes.
+
+## Variables
+
+### CUBISM\_CORE\_LICENCE
+
+```ts
+const CUBISM_CORE_LICENCE: "live2d cubism core, under the live2d proprietary software license agreement (https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html). it loads from cubism.live2d.com and is not part of this library." = "live2d cubism core, under the live2d proprietary software license agreement (https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html). it loads from cubism.live2d.com and is not part of this library.";
+```
+
+The line a page shows the first time the core loads.
+
+***
+
+### CUBISM\_CORE\_URL
+
+```ts
+const CUBISM_CORE_URL: "https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js" = "https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js";
+```
+
+Where Live2D serves the Cubism Core for the web.
+
+## Functions
+
+### blendExpression()
+
+```ts
+function blendExpression(
+   current, 
+   p, 
+   w
+): number;
+```
+
+One parameter value with an expression applied at weight w.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `current` | `number` |
+| `p` | \{ `blend`: [`ExpressionBlend`](#expressionblend); `value`: `number`; \} |
+| `p.blend` | [`ExpressionBlend`](#expressionblend) |
+| `p.value` | `number` |
+| `w` | `number` |
+
+#### Returns
+
+`number`
+
+***
+
+### coreVersion()
+
+```ts
+function coreVersion(core): string;
+```
+
+The core's version as major.minor.patch, from its packed number.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `core` | [`CubismCore`](#cubismcore) |
+
+#### Returns
+
+`string`
+
+***
+
+### createLive2D()
+
+```ts
+function createLive2D(
+   canvas, 
+   source, 
+   o?
+): Promise<Live2DModel>;
+```
+
+Opens a model source on a canvas and starts it.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `canvas` | `HTMLCanvasElement` |
+| `source` | [`ModelSource`](#modelsource) |
+| `o?` | [`Live2DOptions`](#live2doptions) |
+
+#### Returns
+
+`Promise`\<[`Live2DModel`](#live2dmodel)\>
+
+***
+
+### curveValue()
+
+```ts
+function curveValue(
+   c, 
+   t, 
+   restricted?
+): number;
+```
+
+A curve's value at time t (seconds); before its first point the first value, after its last the last.
+
+#### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `c` | [`Curve`](#curve) | `undefined` |
+| `t` | `number` | `undefined` |
+| `restricted?` | `boolean` | `false` |
+
+#### Returns
+
+`number`
+
+***
+
+### ease()
+
+```ts
+function ease(x): number;
+```
+
+Cubism's fade curve: a half cosine from 0 to 1.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `x` | `number` |
+
+#### Returns
+
+`number`
+
+***
+
+### filesFrom()
+
+```ts
+function filesFrom(list): Promise<ModelFiles>;
+```
+
+Files from a drop or a picker: a zip is unpacked, a folder keeps its relative paths.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `list` | `Iterable`\<`File`\> |
+
+#### Returns
+
+`Promise`\<[`ModelFiles`](#modelfiles)\>
+
+***
+
+### findModel()
+
+```ts
+function findModel(files): string;
+```
+
+The model settings file among the files: the .model3.json nearest the root.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `files` | [`ModelFiles`](#modelfiles) |
+
+#### Returns
+
+`string`
+
+***
+
+### fitMatrix()
+
+```ts
+function fitMatrix(
+   box, 
+   w, 
+   h, 
+   margin?
+): Mat3;
+```
+
+A matrix fitting a box of model units into a canvas of w by h pixels, keeping the aspect, with a margin.
+
+#### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `box` | \{ `maxX`: `number`; `maxY`: `number`; `minX`: `number`; `minY`: `number`; \} | `undefined` |
+| `box.maxX` | `number` | `undefined` |
+| `box.maxY` | `number` | `undefined` |
+| `box.minX` | `number` | `undefined` |
+| `box.minY` | `number` | `undefined` |
+| `w` | `number` | `undefined` |
+| `h` | `number` | `undefined` |
+| `margin?` | `number` | `0.04` |
+
+#### Returns
+
+`Mat3`
+
+***
+
+### joinPath()
+
+```ts
+function joinPath(base, ref): string;
+```
+
+Joins a reference onto the folder of the file that names it, resolving `..` and `.`.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `base` | `string` |
+| `ref` | `string` |
+
+#### Returns
+
+`string`
+
+***
+
+### loadCubismCore()
+
+```ts
+function loadCubismCore(o?): Promise<CubismCore>;
+```
+
+Adds Live2D's Cubism Core to the page once and resolves to it; a core already on the page is used as is.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `o?` | [`CoreOptions`](#coreoptions) |
+
+#### Returns
+
+`Promise`\<[`CubismCore`](#cubismcore)\>
+
+***
+
+### modelBounds()
+
+```ts
+function modelBounds(model, core): object;
+```
+
+The bounds of the model's visible vertices, in model units.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | [`CoreModel`](#coremodel) |
+| `core` | [`CubismCore`](#cubismcore) |
+
+#### Returns
+
+`object`
+
+| Name | Type |
+| ------ | ------ |
+| `maxX` | `number` |
+| `maxY` | `number` |
+| `minX` | `number` |
+| `minY` | `number` |
+
+***
+
+### modelFromFiles()
+
+```ts
+function modelFromFiles(files, path?): Promise<ModelSource>;
+```
+
+A model from dropped files: the settings, every file it names that is present, and the rest in `missing`.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `files` | [`ModelFiles`](#modelfiles) |
+| `path?` | `string` |
+
+#### Returns
+
+`Promise`\<[`ModelSource`](#modelsource)\>
+
+***
+
+### modelFromUrl()
+
+```ts
+function modelFromUrl(url, f?): Promise<ModelSource>;
+```
+
+A model by the URL of its .model3.json; every file it names is fetched beside it.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `url` | `string` |
+| `f?` | (`input`, `init?`) => `Promise`\<`Response`\> |
+
+#### Returns
+
+`Promise`\<[`ModelSource`](#modelsource)\>
+
+***
+
+### parseExpression()
+
+```ts
+function parseExpression(json): Expression;
+```
+
+Parses a .exp3.json; fades default to 1 s.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `json` | `unknown` |
+
+#### Returns
+
+[`Expression`](#expression)
+
+***
+
+### parseMotion()
+
+```ts
+function parseMotion(json, o?): Motion;
+```
+
+Parses a .motion3.json; fades default to the motion's own, then the model's entry, then 1 s and 1 s.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `json` | `unknown` |
+| `o?` | \{ `fadeIn?`: `number`; `fadeOut?`: `number`; \} |
+| `o.fadeIn?` | `number` |
+| `o.fadeOut?` | `number` |
+
+#### Returns
+
+[`Motion`](#motion-1)
+
+***
+
+### readZip()
+
+```ts
+function readZip(buffer): Promise<ModelFiles>;
+```
+
+Reads a zip into files: stored and deflated entries, by its central directory.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `buffer` | `ArrayBuffer` |
+
+#### Returns
+
+`Promise`\<[`ModelFiles`](#modelfiles)\>
+
+***
+
+### sampleMotion()
+
+```ts
+function sampleMotion(
+   m, 
+   elapsed, 
+   weight?, 
+   outAt?
+): MotionFrame;
+```
+
+Samples a motion `elapsed` seconds after it started, with an overall weight;
+`outAt` is when its fade out began (seconds after start), or null.
+
+#### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `m` | [`Motion`](#motion-1) | `undefined` |
+| `elapsed` | `number` | `undefined` |
+| `weight?` | `number` | `1` |
+| `outAt?` | `number` \| `null` | `null` |
+
+#### Returns
+
+[`MotionFrame`](#motionframe)
