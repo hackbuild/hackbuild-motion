@@ -1,5 +1,11 @@
-export { CUBISM_CORE_URL, CUBISM_CORE_LICENCE, Live2DError, loadCubismCore, coreVersion, type CubismCore, type CoreModel, type CoreOptions } from "./core.js";
-export { readZip, filesFrom, findModel, modelFromFiles, modelFromUrl, joinPath, type ModelFiles, type ModelSource, type Model3, type MotionRef } from "./files.js";
-export { parseMotion, curveValue, sampleMotion, parseExpression, blendExpression, ease, Blinker, type Motion, type Curve, type MotionFrame, type Expression, type ExpressionBlend } from "./motion.js";
-export { createLive2D, type Live2DModel, type Live2DOptions, type Live2DFrame } from "./model.js";
+export { CUBISM_CORE_URL, CUBISM_CORE_LICENCE, Live2DError, loadCubismCore, coreVersion, openModel, type CubismCore, type CoreModel, type CoreParameters, type CoreOptions } from "./core.js";
+export { readZip, type ModelFiles } from "./zip.js";
+export { filesFrom, findModel, modelFromFiles, modelFromUrl, joinPath, settingsGroup, type ModelSource, type Model3, type MotionRef } from "./files.js";
+export { parseMotion, curveValue, sampleMotion, parseExpression, blendExpression, ease, type Motion, type Curve, type MotionFrame, type Expression, type ExpressionBlend } from "./motion.js";
+export { Blinker, Gaze, breathAt, seeded } from "./idle.js";
+export { Params } from "./params.js";
+export { MotionPlayer, ExpressionPlayer } from "./player.js";
+export { PoseGroups } from "./pose.js";
+export { createLive2D, type Live2DModel, type Live2DOptions } from "./model.js";
+export { type Live2DFrame } from "./view.js";
 export { fitMatrix, modelBounds } from "./render.js";

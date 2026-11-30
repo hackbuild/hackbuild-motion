@@ -576,7 +576,7 @@ Settles true once a texture's image arrived, false when it failed or no file was
 function repairMaterials(root: Object3D, opts?: RepairOptions): RepairReport
 ```
 
-Fixes the exporter errors that make dropped models look wrong: Phong and Lambert become MeshStandardMaterial; an opaque material flagged transparent becomes a cutout (teeth and eye sorting); zero opacity over a texture becomes a cutout (Blender alpha setup); black base color under a texture becomes white; an alpha map that repeats the color map is dropped (FBXLoader reads it from the green channel); failed maps are dropped; color maps are sRGB; skinned meshes are never frustum culled, since their bounds stay at the rest pose.
+The three.js side of @hackbuild/avatar: load a character, repair its materials, put it in the normalized humanoid space, collect wardrobe parts, bind expressions, and hide the head for first person renders.
 
 ```ts
 interface RepairOptions {

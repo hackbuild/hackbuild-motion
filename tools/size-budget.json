@@ -5,7 +5,7 @@
   "packages": {
     "@hackbuild/avatar": {
       "main: dist/index.js bundled": 5627,
-      "dist/avatar.iife.js": 152141
+      "dist/avatar.iife.js": 152656
     },
     "@hackbuild/bake": {
       "main: dist/index.js bundled": 205156,
@@ -23,8 +23,8 @@
       "dist/ik.iife.js": 51571
     },
     "@hackbuild/lipsync": {
-      "main: dist/index.js bundled": 6086,
-      "dist/lipsync.iife.js": 9872
+      "main: dist/index.js bundled": 6389,
+      "dist/lipsync.iife.js": 10090
     },
     "@hackbuild/motion-match": {
       "main: dist/index.js bundled": 64828,
@@ -32,9 +32,9 @@
       "dist/motion-match.iife.js": 64882
     },
     "@hackbuild/motion-net": {
-      "main: dist/index.js bundled": 47951,
+      "main: dist/index.js bundled": 48810,
       "dist/wasm/motion_net_bg.wasm": 23690,
-      "dist/motion-net.iife.js": 48160
+      "dist/motion-net.iife.js": 48598
     },
     "@hackbuild/organic": {
       "main: dist/index.js bundled": 46530,
@@ -42,8 +42,8 @@
       "dist/organic.iife.js": 47091
     },
     "@hackbuild/presence": {
-      "main: dist/index.js bundled": 11661,
-      "dist/presence.iife.js": 15031
+      "main: dist/index.js bundled": 11905,
+      "dist/presence.iife.js": 15269
     },
     "@hackbuild/retarget": {
       "main: dist/index.js bundled": 154668,
@@ -57,7 +57,7 @@
     },
     "@hackbuild/avatar-host": {
       "main: dist/index.js bundled": 3840,
-      "dist/avatar-host.iife.js": 196986
+      "dist/avatar-host.iife.js": 197702
     },
     "@hackbuild/environment": {
       "main: dist/index.js bundled": 3211,
@@ -65,11 +65,11 @@
     },
     "@hackbuild/motion-views": {
       "main: dist/index.js bundled": 3266,
-      "dist/motion-views.iife.js": 221384
+      "dist/motion-views.iife.js": 222818
     },
     "@hackbuild/live2d": {
-      "main: dist/index.js bundled": 11026,
-      "dist/live2d.iife.js": 10844
+      "main: dist/index.js bundled": 13737,
+      "dist/live2d.iife.js": 13266
     }
   }
 }

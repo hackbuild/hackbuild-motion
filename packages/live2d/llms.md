@@ -40,6 +40,12 @@ class Blinker {
 An eye blink in the rhythm people blink: open, then about every 2 to 6 s a close of 0.1 s, a hold of 0.05 s and an open of 0.15 s (inferred from blink studies).
 
 ```ts
+function breathAt(t: number): [string, number][]
+```
+
+The breath at time t (seconds): an offset to add for each id, at half the sway's peak.
+
+```ts
 interface CoreModel {
   canvasinfo: { CanvasHeight: number; CanvasOriginX: number; CanvasOriginY: number; CanvasWidth: number; PixelsPerUnit: number };
   drawables: CoreDrawables;
@@ -60,6 +66,19 @@ interface CoreOptions {
 ```
 
 Options for loadCubismCore.
+
+```ts
+interface CoreParameters {
+  count: number;
+  defaultValues: Float32Array;
+  ids: string[];
+  maximumValues: Float32Array;
+  minimumValues: Float32Array;
+  values: Float32Array;
+}
+```
+
+A model's parameters: ids and live values, with their ranges and defaults.
 
 ```ts
 function coreVersion(core: CubismCore): string
@@ -87,7 +106,7 @@ Where Live2D serves the Cubism Core for the web.
 
 ```ts
 interface CubismCore {
-  Moc: { prototype: unknown; fromArrayBuffer(buffer: ArrayBuffer): CoreMoc | null } & { hasMocConsistency?(buffer: ArrayBuffer): boolean };
+  Moc: { prototype: { hasMocConsistency?(buffer: ArrayBuffer): number | boolean }; fromArrayBuffer(buffer: ArrayBuffer): CoreMoc | null };
   Model: { fromMoc(moc: CoreMoc): CoreModel | null };
   Utils: { hasBlendAdditiveBit(flags: number): boolean; hasBlendMultiplicativeBit(flags: number): boolean; hasIsInvertedMaskBit(flags: number): boolean; hasIsVisibleBit(flags: number): boolean };
   Version: { csmGetVersion(): number };
@@ -139,6 +158,17 @@ type ExpressionBlend = "Add" | "Multiply" | "Overwrite"
 How an expression parameter blends.
 
 ```ts
+class ExpressionPlayer {
+  constructor(list: { json: unknown; name: string }[]);
+  readonly names: string[];
+  set(name: string | null, now: number): boolean;
+  step(now: number): { e: Expression; weight: number }[];
+}
+```
+
+A model's expressions by name, the one shown and the ones fading out.
+
+```ts
 function filesFrom(list: Iterable<File>): Promise<ModelFiles>
 ```
 
@@ -155,6 +185,16 @@ function fitMatrix(box: { maxX: number; maxY: number; minX: number; minY: number
 ```
 
 A matrix fitting a box of model units into a canvas of w by h pixels, keeping the aspect, with a margin.
+
+```ts
+class Gaze {
+  constructor();
+  step(dt: number): [string, number][];
+  to(x: number, y: number): void;
+}
+```
+
+Where the model looks, eased toward the point it is told, as head, body and eye offsets.
 
 ```ts
 function joinPath(base: string, ref: string): string
@@ -238,7 +278,7 @@ The bounds of the model's visible vertices, in model units.
 type ModelFiles = Map<string, Blob>
 ```
 
-A model's files by path, relative to the archive or folder root, with forward slashes.
+Files by path with forward slashes, relative to the archive or folder root.
 
 ```ts
 function modelFromFiles(files: ModelFiles, path?: string): Promise<ModelSource>
@@ -292,6 +332,19 @@ interface MotionFrame {
 What a motion asks for at one moment: parameter values, part opacities and group factors, each with its weight.
 
 ```ts
+class MotionPlayer {
+  constructor(refs: MotionRef[], rng: () => number, auto?: boolean);
+  readonly idle: string | null;
+  readonly counts: Record<string, number>;
+  readonly playing: { fading: number; motion: Motion | null };
+  play(group: string, now: number, index?: number): boolean;
+  step(now: number): MotionFrame[];
+}
+```
+
+A model's motions by group, and the ones playing now.
+
+```ts
 interface MotionRef {
   fadeIn?: number;
   fadeOut?: number;
@@ -303,6 +356,30 @@ interface MotionRef {
 ```
 
 One motion as the model names it, with its parsed file or null when it is missing.
+
+```ts
+function openModel(core: CubismCore, moc: ArrayBuffer, name: string): { model: CoreModel; release(): void }
+```
+
+Reads a .moc3 with the core and makes one model from it; `release` frees both.
+
+```ts
+class Params {
+  constructor(p: CoreParameters);
+  readonly ids: string[];
+  add(id: string, v: number): void;
+  blend(id: string, e: { blend: ExpressionBlend; value: number }, w: number): void;
+  finish(): void;
+  get(id: string): number;
+  has(id: string): boolean;
+  hold(id: string, v: number | null): void;
+  mix(id: string, v: number, w: number): void;
+  reset(): void;
+  scale(id: string, f: number): void;
+}
+```
+
+The parameter values of one model, addressed by id; unknown ids are ignored.
 
 ```ts
 function parseExpression(json: unknown): Expression
@@ -317,6 +394,17 @@ function parseMotion(json: unknown, o?: { fadeIn?: number; fadeOut?: number }): 
 Parses a .motion3.json; fades default to the motion's own, then the model's entry, then 1 s and 1 s.
 
 ```ts
+class PoseGroups {
+  constructor(json: unknown, partIds: string[]);
+  readonly count: number;
+  apply(opacities: Float32Array): void;
+  raise(k: number, v: number): void;
+}
+```
+
+The pose groups of one model, as part indices.
+
+```ts
 function readZip(buffer: ArrayBuffer): Promise<ModelFiles>
 ```
 
@@ -327,6 +415,18 @@ function sampleMotion(m: Motion, elapsed: number, weight?: number, outAt?: numbe
 ```
 
 Samples a motion `elapsed` seconds after it started, with an overall weight; `outAt` is when its fade out began (seconds after start), or null.
+
+```ts
+function seeded(seed?: number): () => number
+```
+
+A small seeded generator, 0 to 1, for blink timing and idle picks when none is given.
+
+```ts
+function settingsGroup(settings: Model3, name: string): string[]
+```
+
+The parameter ids a settings group names (EyeBlink, LipSync), or none.
 
 ## Examples
 

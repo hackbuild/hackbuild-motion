@@ -1,6 +1,6 @@
 {
   "name": "@hackbuild/presence",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Procedural presence for humanoids: gaze with saccades and aversion, head recruitment, blink, breath, idle scheduler, pointing, reach, throw, and a layered clip player with loop seams and idle handback.",
   "type": "module",
   "license": "MIT",

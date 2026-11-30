@@ -178,27 +178,3 @@ export function blendExpression(current: number, p: { value: number; blend: Expr
   if (p.blend === "Multiply") return current * (1 + (p.value - 1) * w);
   return current * (1 - w) + p.value * w;
 }
-
-/**
- * An eye blink in the rhythm people blink: open, then about every 2 to 6 s a
- * close of 0.1 s, a hold of 0.05 s and an open of 0.15 s (inferred from
- * blink studies). Returns the eye openness, 1 open to 0 shut. `rng` is 0 to 1.
- */
-export class Blinker {
-  private next: number;
-  private start = -1;
-  constructor(private rng: () => number, now = 0) {
-    this.next = now + 2 + rng() * 4;
-  }
-  open(now: number): number {
-    if (this.start < 0 && now >= this.next) this.start = now;
-    if (this.start < 0) return 1;
-    const t = now - this.start;
-    if (t < 0.1) return 1 - t / 0.1;
-    if (t < 0.15) return 0;
-    if (t < 0.3) return (t - 0.15) / 0.15;
-    this.start = -1;
-    this.next = now + 2 + this.rng() * 4;
-    return 1;
-  }
-}

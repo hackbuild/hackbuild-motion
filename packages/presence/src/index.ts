@@ -11,5 +11,7 @@ export * from "./gaze.js";
 export * from "./gesture.js";
 export * from "./quat.js";
 export * from "./clip.js";
+export * from "./player.js";
+export * from "./head-level.js";
 export * from "./face.js";
 export * from "./stance.js";

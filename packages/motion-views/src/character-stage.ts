@@ -7,8 +7,8 @@
 // sits in the stage and rack layout of hackbuild-ui as it is.
 import { Box3, type AnimationClip, Vector3 } from "three";
 import type { Clip, PlayOptions } from "@hackbuild/presence";
-import { bandsFromSpectrum, rms } from "@hackbuild/lipsync";
 import { type Speech, type SpeechSource, estimateSeconds, speechEvents } from "./speech.js";
+import { followLevel, type Heard, routeAudio } from "./audio.js";
 import { posedBounds } from "@hackbuild/avatar/three";
 import type { BodySource, DroppedFile } from "@hackbuild/avatar-host";
 import { AvatarStage, type Body, type BodyCaps, type StageOptions } from "@hackbuild/avatar-host/three";
@@ -300,51 +300,14 @@ export function characterStage(host: HTMLElement, opts: CharacterStageOptions = 
     stopAudio?.();
     stopAudio = null;
     let dur = seconds ?? (sp.text ? estimateSeconds(sp.text) : 1);
-    let start: (() => void) | null = null;
-    let ended: Promise<void> | null = null;
-    let analyser: AnalyserNode | null = null;
+    let heard: Heard | null = null;
     if (sp.audio) {
       audioCtx ??= new AudioContext();
-      const ctx = audioCtx;
       // a page with no press yet keeps the context suspended; the mouth still moves on the timings
-      if (ctx.state === "suspended") await Promise.race([ctx.resume().catch(() => undefined), new Promise((ok) => setTimeout(ok, 300))]);
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
-      analyser.connect(ctx.destination);
-      const a = sp.audio;
-      if (a instanceof AudioBuffer) {
-        const node = ctx.createBufferSource();
-        node.buffer = a;
-        node.connect(analyser);
-        dur = a.duration;
-        ended = new Promise((ok) => (node.onended = () => ok()));
-        start = () => node.start();
-        stopAudio = () => {
-          node.onended = null;
-          try {
-            node.stop();
-          } catch {
-            // never started
-          }
-          node.disconnect();
-        };
-      } else {
-        let node = elementSources.get(a);
-        if (!node) elementSources.set(a, (node = ctx.createMediaElementSource(a)));
-        node.disconnect();
-        node.connect(analyser);
-        if (!(a.duration > 0)) await new Promise((ok) => a.addEventListener("loadedmetadata", ok, { once: true }));
-        dur = Number.isFinite(a.duration) ? a.duration : dur;
-        ended = new Promise((ok) => a.addEventListener("ended", () => ok(), { once: true }));
-        start = () => {
-          a.currentTime = 0;
-          void a.play();
-        };
-        stopAudio = () => {
-          a.pause();
-          node.disconnect();
-        };
-      }
+      if (audioCtx.state === "suspended") await Promise.race([audioCtx.resume().catch(() => undefined), new Promise((ok) => setTimeout(ok, 300))]);
+      const h = (heard = await routeAudio(audioCtx, sp.audio, elementSources));
+      dur = h.duration ?? dur;
+      stopAudio = () => h.stop();
     }
     if (mine !== speaking || stage.body !== body) return;
     const t0 = stage.loop.time;
@@ -356,28 +319,18 @@ export function characterStage(host: HTMLElement, opts: CharacterStageOptions = 
     setDoing("talking");
     if (!walking) idleLoop(0.5, true);
     stage.loop.sync();
-    start?.();
-    if (analyser && audioCtx) {
-      const an = analyser;
-      const rate = audioCtx.sampleRate;
-      const wave = new Float32Array(an.fftSize);
-      const spectrum = new Uint8Array(an.frequencyBinCount);
-      const tick = () => {
-        if (mine !== speaking) return;
-        an.getFloatTimeDomainData(wave);
-        an.getByteFrequencyData(spectrum);
-        stage.body?.lip.setLevel(rms(wave), bandsFromSpectrum(spectrum, rate, an.fftSize));
+    heard?.start();
+    if (heard && audioCtx)
+      followLevel(heard.analyser, audioCtx.sampleRate, () => mine === speaking, (level, bands) => {
+        stage.body?.lip.setLevel(level, bands);
         stage.loop.sync();
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
-    await Promise.race([ended ?? new Promise<void>(() => undefined), new Promise<void>((ok) => setTimeout(ok, dur * 1000 + (ended ? 500 : 0)))]);
+      });
+    await Promise.race([heard?.ended ?? new Promise<void>(() => undefined), new Promise<void>((ok) => setTimeout(ok, dur * 1000 + (heard ? 500 : 0)))]);
     if (mine !== speaking) return;
     speaking++;
     stopAudio?.();
     stopAudio = null;
-    analyser?.disconnect();
+    heard?.analyser.disconnect();
     stage.body?.lip.setLevel(0);
     stage.body?.setGazeMode("listen");
     if (!walking) idleLoop(0.6);

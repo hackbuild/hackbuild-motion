@@ -1,16 +1,14 @@
 /**
  * A Live2D model as files: a .model3.json and what it names (the .moc3,
  * textures, motions, expressions, physics, pose), from a zip, a folder or a
- * file list the user dropped, or from a URL. The zip reader is written from
- * the published ZIP format: stored and deflated entries, deflate through the
- * browser's DecompressionStream. A reference the files do not hold is listed
- * in `missing`, and the model still opens.
+ * file list the user dropped, or from a URL. A reference the files do not
+ * hold is listed in `missing`, and the model still opens.
  */
 
 import { Live2DError } from "./core.js";
+import { normPath as norm, readZip, type ModelFiles } from "./zip.js";
 
-/** A model's files by path, relative to the archive or folder root, with forward slashes. */
-export type ModelFiles = Map<string, Blob>;
+export type { ModelFiles };
 
 /** The parts of a .model3.json this library reads. */
 export interface Model3 {
@@ -50,8 +48,6 @@ export interface ModelSource {
   missing: string[];
 }
 
-const norm = (p: string) => p.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "");
-
 /** Joins a reference onto the folder of the file that names it, resolving `..` and `.`. */
 export function joinPath(base: string, ref: string): string {
   const out = norm(base).split("/").slice(0, -1);
@@ -60,44 +56,6 @@ export function joinPath(base: string, ref: string): string {
     else if (part && part !== ".") out.push(part);
   }
   return out.join("/");
-}
-
-/** Reads a zip into files: stored and deflated entries, by its central directory. */
-export async function readZip(buffer: ArrayBuffer): Promise<ModelFiles> {
-  const v = new DataView(buffer);
-  let eocd = -1;
-  for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
-    if (v.getUint32(i, true) === 0x06054b50) {
-      eocd = i;
-      break;
-    }
-  }
-  if (eocd < 0) throw new Live2DError("this file is not a zip.");
-  const count = v.getUint16(eocd + 10, true);
-  let p = v.getUint32(eocd + 16, true);
-  const out: ModelFiles = new Map();
-  const dec = new TextDecoder();
-  for (let n = 0; n < count; n++) {
-    if (v.getUint32(p, true) !== 0x02014b50) throw new Live2DError("the zip's directory is damaged.");
-    const method = v.getUint16(p + 10, true);
-    const size = v.getUint32(p + 20, true);
-    const nameLen = v.getUint16(p + 28, true);
-    const extraLen = v.getUint16(p + 30, true);
-    const commentLen = v.getUint16(p + 32, true);
-    const local = v.getUint32(p + 42, true);
-    const name = norm(dec.decode(new Uint8Array(buffer, p + 46, nameLen)));
-    p += 46 + nameLen + extraLen + commentLen;
-    if (name.endsWith("/") || name.startsWith("__MACOSX/")) continue;
-    const dataAt = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
-    const raw = new Uint8Array(buffer.slice(dataAt, dataAt + size));
-    if (method === 0) out.set(name, new Blob([raw]));
-    else if (method === 8) {
-      if (typeof DecompressionStream === "undefined") throw new Live2DError("this browser cannot unpack a deflated zip. unzip it and drop the folder.");
-      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      out.set(name, await new Response(stream).blob());
-    } else throw new Live2DError(`the zip uses compression method ${method}, which this reader does not unpack. unzip it and drop the folder.`);
-  }
-  return out;
 }
 
 /** Files from a drop or a picker: a zip is unpacked, a folder keeps its relative paths. */
@@ -118,6 +76,11 @@ export function findModel(files: ModelFiles): string {
     throw new Live2DError("this is a cubism 2 model (.moc). this library opens cubism 3 and later models (.moc3).");
   if (paths.some((p) => /\.moc3$/i.test(p))) throw new Live2DError("there is a .moc3 but no .model3.json that names its textures. add the .model3.json.");
   throw new Live2DError("no live2d model here: drop a zip or a folder holding a .model3.json.");
+}
+
+/** The parameter ids a settings group names (EyeBlink, LipSync), or none. */
+export function settingsGroup(settings: Model3, name: string): string[] {
+  return settings.Groups?.find((g) => g.Name === name)?.Ids ?? [];
 }
 
 async function json(b: Blob | undefined): Promise<unknown | null> {

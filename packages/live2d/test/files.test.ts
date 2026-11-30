@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Blinker, Live2DError, blendExpression, curveValue, ease, findModel, fitMatrix, joinPath, modelFromFiles, modelFromUrl, parseExpression, parseMotion, readZip, sampleMotion } from "@hackbuild/live2d";
+import { Live2DError, findModel, joinPath, modelFromFiles, modelFromUrl, readZip, settingsGroup } from "@hackbuild/live2d";
 
 /** A zip with stored (uncompressed) entries, built here so no fixture ships. */
 function storedZip(files: Record<string, string>): ArrayBuffer {
@@ -70,6 +70,21 @@ describe("files", () => {
     expect(src.expressions.map((e) => e.name)).toEqual(["smile"]);
     expect(src.missing).toEqual(["exp/gone.exp3.json"]);
     expect(src.motions[0]).toMatchObject({ group: "Idle", index: 0, fadeIn: 0.5 });
+    expect(settingsGroup(src.settings, "EyeBlink")).toEqual(["ParamEyeLOpen"]);
+    expect(settingsGroup(src.settings, "LipSync")).toEqual([]);
+  });
+
+  test("a deflated entry unpacks through the browser's stream", async () => {
+    const text = "deflated ".repeat(40);
+    const packed = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+    const zip = new Uint8Array(storedZip({ "a.txt": "x".repeat(packed.length) }));
+    const v = new DataView(zip.buffer);
+    v.setUint16(8, 8, true); // the local header's method
+    zip.set(packed, 30 + 5);
+    const cd = v.getUint32(zip.length - 6, true);
+    v.setUint16(cd + 10, 8, true); // the central directory's method
+    const files = await readZip(zip.buffer);
+    expect(await files.get("a.txt")!.text()).toBe(text);
   });
 
   test("names a cubism 2 model, a lone moc3 and an empty drop", () => {
@@ -82,76 +97,6 @@ describe("files", () => {
   test("a missing moc or texture is an error, not a blank model", async () => {
     const files = new Map([["m.model3.json", new Blob([MODEL3])], ["m.moc3", new Blob(["M"])]]);
     await expect(modelFromFiles(files)).rejects.toThrow(/texture tex\/t0\.png/);
-  });
-});
-
-describe("motions and expressions", () => {
-  // points (0, 0); linear to (1, 10); bezier to (2, 20); stepped to (3, 30); inverse stepped to (4, 40)
-  const motion = parseMotion({
-    Meta: { Duration: 4, Loop: false, FadeInTime: 0.5, FadeOutTime: 0.5, AreBeziersRestricted: true },
-    Curves: [
-      { Target: "Parameter", Id: "P", Segments: [0, 0, 0, 1, 10, 1, 1.33, 13.3, 1.66, 16.6, 2, 20, 2, 3, 30, 3, 4, 40] },
-      { Target: "PartOpacity", Id: "PartArmA", Segments: [0, 1, 0, 4, 1] },
-      { Target: "Model", Id: "EyeBlink", Segments: [0, 1, 0, 4, 0] },
-    ],
-  });
-
-  test("each segment type evaluates as the format describes", () => {
-    const c = motion.curves[0]!;
-    expect(curveValue(c, -1)).toBe(0);
-    expect(curveValue(c, 0.5)).toBeCloseTo(5);
-    expect(curveValue(c, 1.5, true)).toBeCloseTo(15, 0);
-    expect(curveValue(c, 2.5)).toBe(20); // stepped holds the start until the end
-    expect(curveValue(c, 3)).toBe(30);
-    expect(curveValue(c, 3.2)).toBe(40); // inverse stepped jumps to the end
-    expect(curveValue(c, 9)).toBe(40);
-  });
-
-  test("a free bezier solves time on its control points", () => {
-    const m = parseMotion({ Curves: [{ Id: "Q", Segments: [0, 0, 1, 0.9, 0, 1, 0, 1, 1] }] });
-    // controls pull time late: at t 0.5 the curve is still near its start, below a straight line
-    expect(curveValue(m.curves[0]!, 0.5)).toBeLessThan(0.5);
-  });
-
-  test("fades in and out on the half cosine, and targets split by kind", () => {
-    expect(ease(0.5)).toBeCloseTo(0.5);
-    const early = sampleMotion(motion, 0.25);
-    expect(early.params.get("P")!.weight).toBeCloseTo(0.5);
-    expect(sampleMotion(motion, 1).params.get("P")!.weight).toBe(1);
-    expect(sampleMotion(motion, 3.75, 1, 3.5).params.get("P")!.weight).toBeCloseTo(0.5);
-    expect(early.parts.get("PartArmA")).toBe(1);
-    expect(early.groups.get("EyeBlink")).toBeCloseTo(0.94, 1);
-  });
-
-  test("a looping motion wraps", () => {
-    const m = parseMotion({ Meta: { Duration: 2, Loop: true }, Curves: [{ Id: "L", Segments: [0, 0, 0, 2, 2] }] });
-    expect(sampleMotion(m, 3).params.get("L")!.value).toBeCloseTo(1);
-  });
-
-  test("expressions add, multiply and overwrite with their weight", () => {
-    const e = parseExpression({ FadeInTime: 0.2, Parameters: [{ Id: "A", Value: 1 }, { Id: "B", Value: 2, Blend: "Multiply" }, { Id: "C", Value: 5, Blend: "Overwrite" }] });
-    expect(e.fadeIn).toBe(0.2);
-    expect(blendExpression(0.5, e.params[0]!, 0.5)).toBeCloseTo(1);
-    expect(blendExpression(3, e.params[1]!, 1)).toBeCloseTo(6);
-    expect(blendExpression(1, e.params[2]!, 0.5)).toBeCloseTo(3);
-  });
-
-  test("the blink closes and opens within 0.3 s, then waits", () => {
-    const b = new Blinker(() => 0, 0); // first blink at 2 s
-    expect(b.open(1)).toBe(1);
-    expect(b.open(2)).toBe(1);
-    expect(b.open(2.05)).toBeCloseTo(0.5);
-    expect(b.open(2.12)).toBe(0);
-    expect(b.open(2.4)).toBe(1);
-    expect(b.open(3)).toBe(1);
-  });
-
-  test("the fit keeps the aspect and the margin", () => {
-    const m = fitMatrix({ minX: -1, minY: -2, maxX: 1, maxY: 2 }, 400, 400, 0);
-    expect(m[4]).toBeCloseTo(0.5); // the 4 unit tall box fills the 2 clip units
-    expect(m[0]).toBeCloseTo(0.5);
-    const wide = fitMatrix({ minX: -1, minY: -2, maxX: 1, maxY: 2 }, 800, 400, 0);
-    expect(wide[0]).toBeCloseTo(0.25);
   });
 });
 

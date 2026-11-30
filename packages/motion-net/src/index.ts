@@ -8,7 +8,8 @@ import * as wasm from "./wasm/motion_net.js";
 export type { WasmSource } from "./load.js";
 export * from "./layout.js";
 export * from "./weights.js";
-export * from "./engine.js";
+export { engineMain, type EngineMode, type RawPrediction } from "./engine.js";
+export * from "./predictor.js";
 
 const PKG = "@hackbuild/motion-net";
 
@@ -40,3 +41,5 @@ export function lcg(seed: number): Rng {
   };
 }
 export * from "./host.js";
+export * from "./contract.js";
+export * from "./tuning.js";

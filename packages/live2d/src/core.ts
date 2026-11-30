@@ -70,7 +70,8 @@ export interface CoreMoc {
 /** The `Live2DCubismCore` global the core script defines. */
 export interface CubismCore {
   Version: { csmGetVersion(): number };
-  Moc: { fromArrayBuffer(buffer: ArrayBuffer): CoreMoc | null; prototype: unknown } & { hasMocConsistency?(buffer: ArrayBuffer): boolean };
+  /** `hasMocConsistency` is on the prototype in cores from 4.2 on, and answers 1 for a sound moc. */
+  Moc: { fromArrayBuffer(buffer: ArrayBuffer): CoreMoc | null; prototype: { hasMocConsistency?(buffer: ArrayBuffer): number | boolean } };
   Model: { fromMoc(moc: CoreMoc): CoreModel | null };
   Utils: {
     hasBlendAdditiveBit(flags: number): boolean;
@@ -130,4 +131,25 @@ export function loadCubismCore(o: CoreOptions = {}): Promise<CubismCore> {
 export function coreVersion(core: CubismCore): string {
   const v = core.Version.csmGetVersion();
   return `${(v >>> 24) & 0xff}.${(v >>> 16) & 0xff}.${v & 0xffff}`;
+}
+
+/** Reads a .moc3 with the core and makes one model from it; `release` frees both. */
+export function openModel(core: CubismCore, moc: ArrayBuffer, name: string): { model: CoreModel; release(): void } {
+  const v = coreVersion(core);
+  const check = core.Moc.prototype.hasMocConsistency;
+  if (check && !check.call(core.Moc.prototype, moc)) throw new Live2DError(`the cubism core ${v} could not check ${name}.moc3: it is damaged or newer than the core.`);
+  const m = core.Moc.fromArrayBuffer(moc);
+  if (!m) throw new Live2DError(`the cubism core ${v} could not read ${name}.moc3: it may be newer than the core.`);
+  const model = core.Model.fromMoc(m);
+  if (!model) {
+    m._release?.();
+    throw new Live2DError(`the cubism core could not make a model from ${name}.moc3.`);
+  }
+  return {
+    model,
+    release() {
+      model.release();
+      m._release?.();
+    },
+  };
 }

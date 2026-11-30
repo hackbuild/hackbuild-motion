@@ -4,6 +4,23 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### One file per concern, 2026-11-30
+
+- live2d 0.2.0: the model loop is split into `Params`, `MotionPlayer`,
+  `ExpressionPlayer`, `PoseGroups`, the idle parts (`Blinker`, `breathAt`,
+  `Gaze`), a canvas `View` and the zip reader, each exported and tested
+  without the core. A motion's end now crosses into the idle instead of
+  dipping to the defaults, every replaced expression fades out, the moc
+  consistency check runs (it was read from the wrong place and skipped),
+  and `dispose` frees the moc.
+- avatar 0.1.6: the three.js entry is split into materials, files,
+  humanoid, wardrobe, expressions, first person and load. lipsync 0.1.4:
+  events, timeline, level, driver and output. motion-net 0.2.4: the gait
+  host's contract, tuning, playback and math, and the engine's page side
+  in `predictor.ts`. presence 0.1.3: clips, the player and the head level.
+  motion-views 0.1.7: the speech audio routing in `audio.ts`. The public
+  exports are the same; avatar-host 0.1.8 and motion-views move their pins.
+
 ### Live2D, 2026-11-30
 
 - live2d 0.1.0, new: Live2D Cubism 3 and later models from a zip, a

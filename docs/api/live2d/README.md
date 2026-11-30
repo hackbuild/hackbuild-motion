@@ -47,6 +47,140 @@ open(now): number;
 
 ***
 
+### ExpressionPlayer
+
+A model's expressions by name, the one shown and the ones fading out.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new ExpressionPlayer(list): ExpressionPlayer;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `list` | `object`[] |
+
+###### Returns
+
+[`ExpressionPlayer`](#expressionplayer)
+
+#### Accessors
+
+##### names
+
+###### Get Signature
+
+```ts
+get names(): string[];
+```
+
+###### Returns
+
+`string`[]
+
+#### Methods
+
+##### set()
+
+```ts
+set(name, now): boolean;
+```
+
+Fades to an expression by name, or back to none; false for a name the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `name` | `string` \| `null` |
+| `now` | `number` |
+
+###### Returns
+
+`boolean`
+
+##### step()
+
+```ts
+step(now): object[];
+```
+
+The expressions to apply at `now` with their weights, the ones fading out first.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `now` | `number` |
+
+###### Returns
+
+`object`[]
+
+***
+
+### Gaze
+
+Where the model looks, eased toward the point it is told, as head, body and eye offsets.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Gaze(): Gaze;
+```
+
+###### Returns
+
+[`Gaze`](#gaze)
+
+#### Methods
+
+##### step()
+
+```ts
+step(dt): [string, number][];
+```
+
+Eases toward the point over dt seconds and returns the offsets to add.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `dt` | `number` |
+
+###### Returns
+
+\[`string`, `number`\][]
+
+##### to()
+
+```ts
+to(x, y): void;
+```
+
+x and y from -1 to 1, right and up positive; values outside are clamped.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `x` | `number` |
+| `y` | `number` |
+
+###### Returns
+
+`void`
+
+***
+
 ### Live2DError
 
 A Live2D model the library cannot open, with the reason in words a page can show.
@@ -77,6 +211,408 @@ new Live2DError(message): Live2DError;
 
 `Error.constructor`
 
+***
+
+### MotionPlayer
+
+A model's motions by group, and the ones playing now.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new MotionPlayer(
+   refs, 
+   rng, 
+   auto?
+): MotionPlayer;
+```
+
+`auto` starts an idle motion whenever nothing plays.
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `refs` | [`MotionRef`](#motionref)[] | `undefined` |
+| `rng` | () => `number` | `undefined` |
+| `auto?` | `boolean` | `true` |
+
+###### Returns
+
+[`MotionPlayer`](#motionplayer)
+
+#### Properties
+
+| Property | Modifier | Type | Description |
+| ------ | ------ | ------ | ------ |
+| <a id="property-idle"></a> `idle` | `readonly` | `string` \| `null` | The first group whose name holds "idle", or null. |
+
+#### Accessors
+
+##### counts
+
+###### Get Signature
+
+```ts
+get counts(): Record<string, number>;
+```
+
+Motion groups and how many motions each holds that loaded.
+
+###### Returns
+
+`Record`\<`string`, `number`\>
+
+##### playing
+
+###### Get Signature
+
+```ts
+get playing(): object;
+```
+
+The motion playing now, and how many are fading out.
+
+###### Returns
+
+`object`
+
+| Name | Type |
+| ------ | ------ |
+| `fading` | `number` |
+| `motion` | [`Motion`](#motion-1) \| `null` |
+
+#### Methods
+
+##### play()
+
+```ts
+play(
+   group, 
+   now, 
+   index?
+): boolean;
+```
+
+Starts a motion of a group, by index or at random; false when the group has none.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `group` | `string` |
+| `now` | `number` |
+| `index?` | `number` |
+
+###### Returns
+
+`boolean`
+
+##### step()
+
+```ts
+step(now): MotionFrame[];
+```
+
+Advances to `now` and returns what to apply, oldest first, the playing motion last.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `now` | `number` |
+
+###### Returns
+
+[`MotionFrame`](#motionframe)[]
+
+***
+
+### Params
+
+The parameter values of one model, addressed by id; unknown ids are ignored.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Params(p): Params;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `p` | [`CoreParameters`](#coreparameters) |
+
+###### Returns
+
+[`Params`](#params)
+
+#### Accessors
+
+##### ids
+
+###### Get Signature
+
+```ts
+get ids(): string[];
+```
+
+Parameter ids, in the model's order.
+
+###### Returns
+
+`string`[]
+
+#### Methods
+
+##### add()
+
+```ts
+add(id, v): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `v` | `number` |
+
+###### Returns
+
+`void`
+
+##### blend()
+
+```ts
+blend(
+   id, 
+   e, 
+   w
+): void;
+```
+
+Applies one expression parameter at weight w.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `e` | \{ `blend`: [`ExpressionBlend`](#expressionblend); `value`: `number`; \} |
+| `e.blend` | [`ExpressionBlend`](#expressionblend) |
+| `e.value` | `number` |
+| `w` | `number` |
+
+###### Returns
+
+`void`
+
+##### finish()
+
+```ts
+finish(): void;
+```
+
+The end of a frame: held values, then each value clamped to its range.
+
+###### Returns
+
+`void`
+
+##### get()
+
+```ts
+get(id): number;
+```
+
+The current value, or NaN for an id the model does not have.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+
+###### Returns
+
+`number`
+
+##### has()
+
+```ts
+has(id): boolean;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+
+###### Returns
+
+`boolean`
+
+##### hold()
+
+```ts
+hold(id, v): void;
+```
+
+Holds a value until it is set to null; held values win over every layer.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `v` | `number` \| `null` |
+
+###### Returns
+
+`void`
+
+##### mix()
+
+```ts
+mix(
+   id, 
+   v, 
+   w
+): void;
+```
+
+Moves a value toward v by w, 0 to 1: a motion curve at its fade weight.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `v` | `number` |
+| `w` | `number` |
+
+###### Returns
+
+`void`
+
+##### reset()
+
+```ts
+reset(): void;
+```
+
+Every value back to its default: the start of a frame.
+
+###### Returns
+
+`void`
+
+##### scale()
+
+```ts
+scale(id, f): void;
+```
+
+Scales a value: 1 keeps it, 0 zeroes it, as the blink closes an open eye.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `f` | `number` |
+
+###### Returns
+
+`void`
+
+***
+
+### PoseGroups
+
+The pose groups of one model, as part indices.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new PoseGroups(json, partIds): PoseGroups;
+```
+
+`partIds` in the model's order; parts the model lacks and groups of one are dropped.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `json` | `unknown` |
+| `partIds` | `string`[] |
+
+###### Returns
+
+[`PoseGroups`](#posegroups)
+
+#### Accessors
+
+##### count
+
+###### Get Signature
+
+```ts
+get count(): number;
+```
+
+###### Returns
+
+`number`
+
+#### Methods
+
+##### apply()
+
+```ts
+apply(opacities): void;
+```
+
+Writes each group's opacities: 1 for the part shown, 0 for the rest.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `opacities` | `Float32Array` |
+
+###### Returns
+
+`void`
+
+##### raise()
+
+```ts
+raise(k, v): void;
+```
+
+A motion set part k to opacity v; past half it becomes the one its group shows.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `k` | `number` |
+| `v` | `number` |
+
+###### Returns
+
+`void`
+
 ## Interfaces
 
 ### CoreModel
@@ -94,7 +630,7 @@ One model instance from a moc.
 | `canvasinfo.CanvasWidth` | `number` |
 | `canvasinfo.PixelsPerUnit` | `number` |
 | <a id="property-drawables"></a> `drawables` | `CoreDrawables` |
-| <a id="property-parameters"></a> `parameters` | `CoreParameters` |
+| <a id="property-parameters"></a> `parameters` | [`CoreParameters`](#coreparameters) |
 | <a id="property-parts"></a> `parts` | `CoreParts` |
 
 #### Methods
@@ -138,24 +674,44 @@ Options for [loadCubismCore](#loadcubismcore).
 
 ***
 
+### CoreParameters
+
+A model's parameters: ids and live values, with their ranges and defaults.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-count"></a> `count` | `number` |
+| <a id="property-defaultvalues"></a> `defaultValues` | `Float32Array` |
+| <a id="property-ids"></a> `ids` | `string`[] |
+| <a id="property-maximumvalues"></a> `maximumValues` | `Float32Array` |
+| <a id="property-minimumvalues"></a> `minimumValues` | `Float32Array` |
+| <a id="property-values"></a> `values` | `Float32Array` |
+
+***
+
 ### CubismCore
 
 The `Live2DCubismCore` global the core script defines.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-moc"></a> `Moc` | `object` & `object` |
-| <a id="property-model"></a> `Model` | `object` |
-| `Model.fromMoc` | (`moc`) => [`CoreModel`](#coremodel) \| `null` |
-| <a id="property-utils"></a> `Utils` | `object` |
-| `Utils.hasBlendAdditiveBit` | (`flags`) => `boolean` |
-| `Utils.hasBlendMultiplicativeBit` | (`flags`) => `boolean` |
-| `Utils.hasIsInvertedMaskBit` | (`flags`) => `boolean` |
-| `Utils.hasIsVisibleBit` | (`flags`) => `boolean` |
-| <a id="property-version"></a> `Version` | `object` |
-| `Version.csmGetVersion` | () => `number` |
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-moc"></a> `Moc` | `object` | `hasMocConsistency` is on the prototype in cores from 4.2 on, and answers 1 for a sound moc. |
+| `Moc.prototype` | `object` | - |
+| `Moc.prototype.hasMocConsistency?` | (`buffer`) => `number` \| `boolean` | - |
+| `Moc.fromArrayBuffer` | (`buffer`) => `CoreMoc` \| `null` | - |
+| <a id="property-model"></a> `Model` | `object` | - |
+| `Model.fromMoc` | (`moc`) => [`CoreModel`](#coremodel) \| `null` | - |
+| <a id="property-utils"></a> `Utils` | `object` | - |
+| `Utils.hasBlendAdditiveBit` | (`flags`) => `boolean` | - |
+| `Utils.hasBlendMultiplicativeBit` | (`flags`) => `boolean` | - |
+| `Utils.hasIsInvertedMaskBit` | (`flags`) => `boolean` | - |
+| `Utils.hasIsVisibleBit` | (`flags`) => `boolean` | - |
+| <a id="property-version"></a> `Version` | `object` | - |
+| `Version.csmGetVersion` | () => `number` | - |
 
 ***
 
@@ -495,7 +1051,7 @@ How much of the model the canvas shows: all of it, or the head and shoulders.
 type ModelFiles = Map<string, Blob>;
 ```
 
-A model's files by path, relative to the archive or folder root, with forward slashes.
+Files by path with forward slashes, relative to the archive or folder root.
 
 ## Variables
 
@@ -544,6 +1100,26 @@ One parameter value with an expression applied at weight w.
 #### Returns
 
 `number`
+
+***
+
+### breathAt()
+
+```ts
+function breathAt(t): [string, number][];
+```
+
+The breath at time t (seconds): an offset to add for each id, at half the sway's peak.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `t` | `number` |
+
+#### Returns
+
+\[`string`, `number`\][]
 
 ***
 
@@ -822,6 +1398,37 @@ A model by the URL of its .model3.json; every file it names is fetched beside it
 
 ***
 
+### openModel()
+
+```ts
+function openModel(
+   core, 
+   moc, 
+   name
+): object;
+```
+
+Reads a .moc3 with the core and makes one model from it; `release` frees both.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `core` | [`CubismCore`](#cubismcore) |
+| `moc` | `ArrayBuffer` |
+| `name` | `string` |
+
+#### Returns
+
+`object`
+
+| Name | Type |
+| ------ | ------ |
+| `model` | [`CoreModel`](#coremodel) |
+| `release()` | () => `void` |
+
+***
+
 ### parseExpression()
 
 ```ts
@@ -911,3 +1518,44 @@ Samples a motion `elapsed` seconds after it started, with an overall weight;
 #### Returns
 
 [`MotionFrame`](#motionframe)
+
+***
+
+### seeded()
+
+```ts
+function seeded(seed?): () => number;
+```
+
+A small seeded generator, 0 to 1, for blink timing and idle picks when none is given.
+
+#### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `seed?` | `number` | `0x2f6b` |
+
+#### Returns
+
+() => `number`
+
+***
+
+### settingsGroup()
+
+```ts
+function settingsGroup(settings, name): string[];
+```
+
+The parameter ids a settings group names (EyeBlink, LipSync), or none.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `settings` | [`Model3`](#model3) |
+| `name` | `string` |
+
+#### Returns
+
+`string`[]

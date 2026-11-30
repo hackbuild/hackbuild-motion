@@ -2,7 +2,7 @@
 
 Show a Live2D Cubism model in a canvas and drive its expressions, motions, gaze and mouth.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/live2d)](https://www.npmjs.com/package/@hackbuild/live2d) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 11.0 kB measured](https://img.shields.io/badge/gzip-11.0%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/live2d)](https://www.npmjs.com/package/@hackbuild/live2d) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 13.7 kB measured](https://img.shields.io/badge/gzip-13.7%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 ## What it does
 
@@ -51,7 +51,9 @@ The demo page opens a model you drop or link, with its expressions, motions, fra
 
 ### one frame
 
-Each frame starts from every parameter's default, then the playing motions (the old one fading out under the new), the expression, the blink on the model's `EyeBlink` group, a slow breath on the standard angle and breath parameters, the look target, the mouth on the `LipSync` group, and values held with `set`, each clamped to its range. The Cubism Core then updates the meshes and the renderer draws them.
+Each frame starts from every parameter's default, then the playing motions (the old ones fading out under the new), the pose, the expression, the blink on the model's `EyeBlink` group, a slow breath on the standard angle and breath parameters, the look target, the mouth on the `LipSync` group, and values held with `set`, each clamped to its range. The Cubism Core then updates the meshes and the renderer draws them. A motion that does not loop starts its fade out before its end, and with autoplay an idle motion starts under it, so the two cross.
+
+Each layer is its own export and runs without the core, for a page that draws with its own renderer: `Params` (the frame's values by id), `MotionPlayer` and `ExpressionPlayer` (what plays and its weights at a time), `PoseGroups`, and the idle parts `Blinker`, `breathAt` and `Gaze`. `createLive2D` wires them in the order above.
 
 ### the renderer
 
@@ -71,6 +73,11 @@ Drawables are drawn in render order on premultiplied alpha. A drawable with mask
 | [`parseMotion`](../../docs/api/live2d/README.md#parsemotion) | a `.motion3.json` as curves |
 | [`sampleMotion`](../../docs/api/live2d/README.md#samplemotion) | a motion's values and weights at a moment |
 | [`parseExpression`](../../docs/api/live2d/README.md#parseexpression) | a `.exp3.json` |
+| [`MotionPlayer`](../../docs/api/live2d/README.md#motionplayer) | which motions play and how they cross, by time |
+| [`ExpressionPlayer`](../../docs/api/live2d/README.md#expressionplayer) | the expression shown and the ones fading out, by time |
+| [`Params`](../../docs/api/live2d/README.md#params) | one frame's parameter values: mix, add, scale, blend, hold, clamp |
+| [`PoseGroups`](../../docs/api/live2d/README.md#posegroups) | one part shown per pose group |
+| [`Gaze`](../../docs/api/live2d/README.md#gaze) | where the model looks, eased |
 | [`Live2DError`](../../docs/api/live2d/README.md#live2derror) | a model this package cannot open, with the reason |
 
 The full reference is in [docs/api/live2d](../../docs/api/live2d/README.md).
@@ -109,12 +116,13 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result |
 |---|---|
-| `npx vitest run packages/live2d` | 12 of 12 tests pass: paths, a model by a relative url, a stored zip with a macOS folder skipped, model finding and its errors, a missing texture, each segment type, a free bezier, fades, loops, the three expression blends, the blink, the fit (counted) |
-| Live2D's sample model haru (Cubism 3, 42 parameters) from its URL and from a zip, Cubism Core 5.1.0 from cubism.live2d.com, headless Chrome on an Apple M1 | opens in 496 ms on the demo page, lists 8 files the copy lacks, draws clean edges and clipped eyes, expression f04 and the mouth show, the bust frame and the Tap motion play, 4,744 to 11,830 pixels change between frames 250 ms apart, 60 frames a second (measured) |
+| `npx vitest run packages/live2d` | 20 of 20 tests pass: paths, a model by a relative url, a stored zip with a macOS folder skipped, a deflated entry, settings groups, model finding and its errors, a missing texture, each segment type, a free bezier, fades, loops, the three expression blends, a frame's params, motions crossing and an idle following, expressions fading out, pose groups, the blink, the gaze, the breath, the fit (counted) |
+| 0.2.0, split into one file per layer: haru again from its URL and from a zip, Cubism Core 5.1.0, headless Chrome on an Apple M1 | opens with the moc consistency check now run, expression f04 with the look and mouth, the Tap motion switching the arm pose group, 60 frames a second (measured) |
+| 0.1.0: Live2D's sample model haru (Cubism 3, 42 parameters) from its URL and from a zip, Cubism Core 5.1.0 from cubism.live2d.com, headless Chrome on an Apple M1 | opens in 496 ms on the demo page, lists 8 files the copy lacks, draws clean edges and clipped eyes, expression f04 and the mouth show, the bust frame and the Tap motion play, 4,744 to 11,830 pixels change between frames 250 ms apart, 60 frames a second (measured) |
 
 ### Not verified by anything
 
-- Physics (`.physics3.json`) is not run, so hair and cloth do not swing; pose groups switch on motion part opacity only.
+- Physics (`.physics3.json`) is not run, so hair and cloth do not swing; pose groups switch on motion part opacity only, at once, without the format's fade.
 - Only one model has been opened; Cubism 4 and 5 features beyond multiply and screen colours (offscreen blending, newer mask modes) are untested.
 - Nobody has watched it at real frame rate in a visible browser; the checks are headless shots and pixel counts.
 - Motion sound files and user data files are ignored.
@@ -123,8 +131,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 11,026 bytes | 11,577 bytes |
-| `dist/live2d.iife.js` (single file build) | 10,844 bytes | 11,386 bytes |
+| `dist/index.js` (main entry, imports external) | 13,737 bytes | 14,423 bytes |
+| `dist/live2d.iife.js` (single file build) | 13,266 bytes | 13,929 bytes |
 
 Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
