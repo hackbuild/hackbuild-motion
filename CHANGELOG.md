@@ -4,6 +4,21 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Live2D physics, 2026-11-30
+
+- live2d 0.3.0: `.physics3.json` runs (`Physics`, on by default,
+  `physics: false` to leave it off), written from the file's fields:
+  pendulum chains driven by the head and body that swing and settle; on
+  haru the hair trails the head at 60 frames a second (measured).
+  `value(id)` reads a parameter after a frame. Review fixes: an idle
+  starting under a fading motion no longer switches the arm pose or the
+  blink at once (parts and the EyeBlink and LipSync factors now blend by
+  each motion's fade, `applyMotions`); an expression replaced before it
+  faded in fades out from the weight it reached, so fast switches do not
+  stack; a motion shorter than its fades ends once instead of restarting
+  every frame. Since 0.2.0 every replaced motion fades out, where 0.1.0
+  cut all but the last one off.
+
 ### One file per concern, 2026-11-30
 
 - live2d 0.2.0: the model loop is split into `Params`, `MotionPlayer`,

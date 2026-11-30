@@ -6,7 +6,7 @@ const how: HowDoc = {
   how: [
     "the files are read from a zip, a dropped folder or a url: the .model3.json names the .moc3, the textures, motions and expressions; files it names that are not there are listed, and the model still opens.",
     "live2d's own cubism core reads the .moc3. it is never bundled: the first open adds it to the page from cubism.live2d.com, under live2d's licence, which the page is told.",
-    "each frame starts from the parameters' defaults, then motions (crossfaded), the expression, the blink, breath, where it looks and the mouth level; the renderer draws the meshes in order with their blend modes and clipping masks.",
+    "each frame starts from the parameters' defaults, then motions (crossfaded), the expression, the blink, breath, where it looks and the mouth level, then physics swings the hair and cloth from the head and body; the renderer draws the meshes in order with their blend modes and clipping masks.",
   ],
   packages: ["@hackbuild/live2d"],
   install: "npm install @hackbuild/live2d",

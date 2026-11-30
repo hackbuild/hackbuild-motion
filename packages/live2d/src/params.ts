@@ -34,6 +34,12 @@ export class Params {
     return i === undefined ? NaN : this.p.values[i]!;
   }
 
+  /** A parameter's range and default, or null for an id the model lacks. */
+  range(id: string): { min: number; max: number; def: number } | null {
+    const i = this.index.get(id);
+    return i === undefined ? null : { min: this.p.minimumValues[i]!, max: this.p.maximumValues[i]!, def: this.defaults[i]! };
+  }
+
   /** Every value back to its default: the start of a frame. */
   reset(): void {
     this.p.values.set(this.defaults);

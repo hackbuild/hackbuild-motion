@@ -502,6 +502,35 @@ Moves a value toward v by w, 0 to 1: a motion curve at its fade weight.
 
 `void`
 
+##### range()
+
+```ts
+range(id): 
+  | {
+  def: number;
+  max: number;
+  min: number;
+}
+  | null;
+```
+
+A parameter's range and default, or null for an id the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+
+###### Returns
+
+  \| \{
+  `def`: `number`;
+  `max`: `number`;
+  `min`: `number`;
+\}
+  \| `null`
+
 ##### reset()
 
 ```ts
@@ -528,6 +557,79 @@ Scales a value: 1 keeps it, 0 zeroes it, as the blink closes an open eye.
 | ------ | ------ |
 | `id` | `string` |
 | `f` | `number` |
+
+###### Returns
+
+`void`
+
+***
+
+### Physics
+
+A model's physics settings, stepped each frame after the motions, look and breath.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Physics(json): Physics;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `json` | `unknown` |
+
+###### Returns
+
+[`Physics`](#physics)
+
+#### Accessors
+
+##### count
+
+###### Get Signature
+
+```ts
+get count(): number;
+```
+
+Settings that have a chain of two or more particles.
+
+###### Returns
+
+`number`
+
+#### Methods
+
+##### reset()
+
+```ts
+reset(): void;
+```
+
+Back to rest.
+
+###### Returns
+
+`void`
+
+##### update()
+
+```ts
+update(dt, params): void;
+```
+
+Advances by dt seconds in fixed 60 Hz steps, then writes the outputs.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `dt` | `number` |
+| `params` | [`PhysicsParams`](#physicsparams) |
 
 ###### Returns
 
@@ -761,6 +863,7 @@ A model on a canvas, with its controls.
 | <a id="property-motions"></a> `motions` | `readonly` | `Record`\<`string`, `number`\> | Motion groups and how many motions each holds that loaded. |
 | <a id="property-name"></a> `name` | `readonly` | `string` | - |
 | <a id="property-parameters-1"></a> `parameters` | `readonly` | `string`[] | Parameter ids. |
+| <a id="property-physics"></a> `physics` | `readonly` | `number` | Physics chains running: 0 without a physics file or with physics off. |
 
 #### Methods
 
@@ -913,6 +1016,24 @@ Advances by dt seconds and draws; the own loop calls it.
 
 `void`
 
+##### value()
+
+```ts
+value(id): number;
+```
+
+A parameter's value after the last frame, or NaN for an id the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+
+###### Returns
+
+`number`
+
 ***
 
 ### Live2DOptions
@@ -932,6 +1053,7 @@ Options for [createLive2D](#createlive2d).
 | <a id="property-frame"></a> `frame?` | [`Live2DFrame`](#live2dframe) | Default "full". | - |
 | <a id="property-loop"></a> `loop?` | `boolean` | Run its own animation frame loop. Default true; false means you call `update(dt)`. | - |
 | <a id="property-onlicence-1"></a> `onLicence?` | (`text`) => `void` | Called once with [CUBISM\_CORE\_LICENCE](#cubism_core_licence) when the core is added to the page. | [`CoreOptions`](#coreoptions).[`onLicence`](#property-onlicence) |
+| <a id="property-physics-1"></a> `physics?` | `boolean` | Run the model's .physics3.json when it has one. Default true. | - |
 | <a id="property-rng"></a> `rng?` | () => `number` | 0 to 1, for blink timing and idle picks. Default a seeded generator. | - |
 | <a id="property-url-1"></a> `url?` | `string` | Where to load the core from. Default [CUBISM\_CORE\_URL](#cubism_core_url). | [`CoreOptions`](#coreoptions).[`url`](#property-url) |
 
@@ -970,7 +1092,7 @@ A model ready to open: the settings, the moc bytes, textures, motions, expressio
 | <a id="property-moc-1"></a> `moc` | `ArrayBuffer` | - |
 | <a id="property-motions-1"></a> `motions` | [`MotionRef`](#motionref)[] | - |
 | <a id="property-name-1"></a> `name` | `string` | - |
-| <a id="property-physics"></a> `physics` | `unknown` | - |
+| <a id="property-physics-2"></a> `physics` | `unknown` | - |
 | <a id="property-pose"></a> `pose` | `unknown` | - |
 | <a id="property-settings"></a> `settings` | [`Model3`](#model3) | - |
 | <a id="property-textures"></a> `textures` | `Blob`[] | - |
@@ -1002,6 +1124,7 @@ What a motion asks for at one moment: parameter values, part opacities and group
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
+| <a id="property-fade"></a> `fade` | `number` | The motion's overall weight now: its fades times the weight asked for. Part opacities and group factors blend by it. |
 | <a id="property-groups-1"></a> `groups` | `Map`\<`string`, `number`\> | Factors for model groups: EyeBlink, LipSync. |
 | <a id="property-params-1"></a> `params` | `Map`\<`string`, \{ `value`: `number`; `weight`: `number`; \}\> | - |
 | <a id="property-parts-1"></a> `parts` | `Map`\<`string`, `number`\> | - |
@@ -1022,6 +1145,83 @@ One motion as the model names it, with its parsed file or null when it is missin
 | <a id="property-group"></a> `group` | `string` |
 | <a id="property-index"></a> `index` | `number` |
 | <a id="property-json"></a> `json` | `unknown` |
+
+***
+
+### PhysicsParams
+
+What physics reads and writes on the model's parameters.
+
+#### Methods
+
+##### get()
+
+```ts
+get(id): number;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+
+###### Returns
+
+`number`
+
+##### mix()
+
+```ts
+mix(
+   id, 
+   v, 
+   w
+): void;
+```
+
+Moves a value toward v by w, 0 to 1.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+| `v` | `number` |
+| `w` | `number` |
+
+###### Returns
+
+`void`
+
+##### range()
+
+```ts
+range(id): 
+  | {
+  def: number;
+  max: number;
+  min: number;
+}
+  | null;
+```
+
+The parameter's range and default, or null for an id the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `id` | `string` |
+
+###### Returns
+
+  \| \{
+  `def`: `number`;
+  `max`: `number`;
+  `min`: `number`;
+\}
+  \| `null`
 
 ## Type Aliases
 
@@ -1074,6 +1274,42 @@ const CUBISM_CORE_URL: "https://cubism.live2d.com/sdk-web/cubismcore/live2dcubis
 Where Live2D serves the Cubism Core for the web.
 
 ## Functions
+
+### applyMotions()
+
+```ts
+function applyMotions(frames, t): object;
+```
+
+Applies motion frames, oldest first: parameter curves at their weights;
+part opacities and the EyeBlink and LipSync factors blended by each
+frame's fade, so an idle starting under a motion takes over as it fades
+in; a part raised in a pose group switches it only while its motion is
+more than half in. Returns the blink and lip factors, 1 when no motion
+sets them.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `frames` | [`MotionFrame`](#motionframe)[] |
+| `t` | \{ `opacities`: `Float32Array`; `params`: \{ `mix`(`id`, `v`, `w`): `void`; \}; `parts`: `Map`\<`string`, `number`\>; `pose`: `Pick`\<[`PoseGroups`](#posegroups), `"raise"`\>; \} |
+| `t.opacities` | `Float32Array` |
+| `t.params` | \{ `mix`(`id`, `v`, `w`): `void`; \} |
+| `t.params.mix` | (`id`, `v`, `w`) => `void` |
+| `t.parts` | `Map`\<`string`, `number`\> |
+| `t.pose` | `Pick`\<[`PoseGroups`](#posegroups), `"raise"`\> |
+
+#### Returns
+
+`object`
+
+| Name | Type |
+| ------ | ------ |
+| `eye` | `number` |
+| `lip` | `number` |
+
+***
 
 ### blendExpression()
 
@@ -1395,6 +1631,32 @@ A model by the URL of its .model3.json; every file it names is fetched beside it
 #### Returns
 
 `Promise`\<[`ModelSource`](#modelsource)\>
+
+***
+
+### normalizePhysicsInput()
+
+```ts
+function normalizePhysicsInput(
+   v, 
+   from, 
+   to
+): number;
+```
+
+Maps v from a parameter's range onto a target range, each side of the defaults on its own.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `v` | `number` |
+| `from` | `Range` |
+| `to` | `Range` |
+
+#### Returns
+
+`number`
 
 ***
 

@@ -25,6 +25,12 @@ It has no dependencies. The Cubism Core is Live2D's and ships outside npm: `load
 ### @hackbuild/live2d
 
 ```ts
+function applyMotions(frames: MotionFrame[], t: { opacities: Float32Array; params: { mix(id: string, v: number, w: number): void }; parts: Map<string, number>; pose: Pick<PoseGroups, "raise"> }): { eye: number; lip: number }
+```
+
+Applies motion frames, oldest first: parameter curves at their weights; part opacities and the EyeBlink and LipSync factors blended by each frame's fade, so an idle starting under a motion takes over as it fades in; a part raised in a pose group switches it only while its motion is more than half in.
+
+```ts
 function blendExpression(current: number, p: { blend: ExpressionBlend; value: number }, w: number): number
 ```
 
@@ -224,6 +230,7 @@ interface Live2DModel {
   readonly motions: Record<string, number>;
   readonly name: string;
   readonly parameters: string[];
+  readonly physics: number;
   dispose(): void;
   expression(name: string | null): boolean;
   frame(mode: Live2DFrame): void;
@@ -233,6 +240,7 @@ interface Live2DModel {
   resize(): void;
   set(id: string, value: number | null): void;
   update(dt: number): void;
+  value(id: string): number;
 }
 ```
 
@@ -245,6 +253,7 @@ interface Live2DOptions extends CoreOptions {
   frame?: Live2DFrame;
   loop?: boolean;
   onLicence?: (text: string) => void;
+  physics?: boolean;
   rng?: () => number;
   url?: string;
 }
@@ -323,6 +332,7 @@ A parsed motion.
 
 ```ts
 interface MotionFrame {
+  fade: number;
   groups: Map<string, number>;
   params: Map<string, { value: number; weight: number }>;
   parts: Map<string, number>;
@@ -358,6 +368,12 @@ interface MotionRef {
 One motion as the model names it, with its parsed file or null when it is missing.
 
 ```ts
+function normalizePhysicsInput(v: number, from: Range, to: Range): number
+```
+
+Maps v from a parameter's range onto a target range, each side of the defaults on its own.
+
+```ts
 function openModel(core: CubismCore, moc: ArrayBuffer, name: string): { model: CoreModel; release(): void }
 ```
 
@@ -374,6 +390,7 @@ class Params {
   has(id: string): boolean;
   hold(id: string, v: number | null): void;
   mix(id: string, v: number, w: number): void;
+  range(id: string): { def: number; max: number; min: number } | null;
   reset(): void;
   scale(id: string, f: number): void;
 }
@@ -392,6 +409,27 @@ function parseMotion(json: unknown, o?: { fadeIn?: number; fadeOut?: number }): 
 ```
 
 Parses a .motion3.json; fades default to the motion's own, then the model's entry, then 1 s and 1 s.
+
+```ts
+class Physics {
+  constructor(json: unknown);
+  readonly count: number;
+  reset(): void;
+  update(dt: number, params: PhysicsParams): void;
+}
+```
+
+A model's physics settings, stepped each frame after the motions, look and breath.
+
+```ts
+interface PhysicsParams {
+  get(id: string): number;
+  mix(id: string, v: number, w: number): void;
+  range(id: string): { def: number; max: number; min: number } | null;
+}
+```
+
+What physics reads and writes on the model's parameters.
 
 ```ts
 class PoseGroups {

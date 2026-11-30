@@ -1,7 +1,7 @@
 {
   "name": "@hackbuild/live2d",
-  "version": "0.2.0",
-  "description": "Live2D Cubism models in a canvas: open a zip, folder or URL, then motions, expressions, blink, breath, look and lip sync on a WebGL renderer written here. Live2D's own Cubism Core loads from cubism.live2d.com at run time under its licence and is never bundled.",
+  "version": "0.3.0",
+  "description": "Live2D Cubism models in a canvas: open a zip, folder or URL, then motions, expressions, physics, blink, breath, look and lip sync on a WebGL renderer written here. Live2D's own Cubism Core loads from cubism.live2d.com at run time under its licence and is never bundled.",
   "type": "module",
   "license": "MIT",
   "author": "Moheeb Zara <hackbuildvideo@gmail.com>",

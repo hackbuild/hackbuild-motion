@@ -120,6 +120,8 @@ export const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 0.5 - 0.5 * Math.c
 
 /** What a motion asks for at one moment: parameter values, part opacities and group factors, each with its weight. */
 export interface MotionFrame {
+  /** The motion's overall weight now: its fades times the weight asked for. Part opacities and group factors blend by it. */
+  fade: number;
   params: Map<string, { value: number; weight: number }>;
   parts: Map<string, number>;
   /** Factors for model groups: EyeBlink, LipSync. */
@@ -135,7 +137,7 @@ export function sampleMotion(m: Motion, elapsed: number, weight = 1, outAt: numb
   const fadeIn = (f: number) => (f > 0 ? ease(elapsed / f) : 1);
   const fadeOut = (f: number) => (outAt === null ? 1 : f > 0 ? 1 - ease((elapsed - outAt) / f) : 0);
   const base = weight * fadeIn(m.fadeIn) * fadeOut(m.fadeOut);
-  const out: MotionFrame = { params: new Map(), parts: new Map(), groups: new Map() };
+  const out: MotionFrame = { fade: base, params: new Map(), parts: new Map(), groups: new Map() };
   for (const c of m.curves) {
     const v = curveValue(c, t, m.restricted);
     if (c.target === "Parameter") {

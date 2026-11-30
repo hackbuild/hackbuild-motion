@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Blinker, ExpressionPlayer, Gaze, MotionPlayer, Params, PoseGroups, breathAt, fitMatrix, type CoreParameters, type MotionRef } from "@hackbuild/live2d";
+import { Blinker, ExpressionPlayer, Gaze, MotionPlayer, Params, PoseGroups, applyMotions, breathAt, fitMatrix, parseMotion, sampleMotion, type CoreParameters, type MotionRef } from "@hackbuild/live2d";
 
 function params(ids: string[], def = 0, lo = -10, hi = 10): CoreParameters {
   const n = ids.length;
@@ -66,6 +66,38 @@ describe("players", () => {
     expect(w).toHaveLength(2); // a and b both fading out
     expect(w[0]).toBeCloseTo(0.5);
     expect(e.step(3)).toEqual([]);
+  });
+
+  test("expressions switched fast fade out from the weight they reached, so they never stack", () => {
+    const add = (name: string) => ({ name, json: { FadeInTime: 1, FadeOutTime: 1, Parameters: [{ Id: "Cheek", Value: 1, Blend: "Add" }] } });
+    const e = new ExpressionPlayer([add("a"), add("b"), add("c")]);
+    e.set("a", 0);
+    e.set("b", 0.05);
+    e.set("c", 0.1);
+    const total = e.step(0.11).reduce((sum, x) => sum + x.weight, 0);
+    expect(total).toBeLessThan(0.05); // none of the three got far in; before, a and b each counted near 1
+  });
+
+  test("a motion shorter than its fades ends once instead of restarting each frame", () => {
+    const short = { Meta: { Duration: 0.5, Loop: false, FadeInTime: 1, FadeOutTime: 1 }, Curves: [{ Target: "Parameter", Id: "P", Segments: [0, 1, 0, 0.5, 1] }] };
+    const m = new MotionPlayer([ref("Idle", short)], () => 0);
+    let most = 0;
+    for (let i = 0; i <= 180; i++) { m.step(i / 60); most = Math.max(most, m.playing.fading); }
+    expect(most).toBeLessThanOrEqual(3); // one restart each 0.5 s, each fading 1 s
+  });
+
+  test("parts and blink factors follow each motion's fade, and the pose switches only past half", () => {
+    const mo = (part: number, blink: number) => parseMotion({ Meta: { Duration: 4, FadeInTime: 1, FadeOutTime: 1 }, Curves: [{ Target: "PartOpacity", Id: "ArmB", Segments: [0, part, 0, 4, part] }, { Target: "Model", Id: "EyeBlink", Segments: [0, blink, 0, 4, blink] }] });
+    const raised: number[] = [];
+    const t = { params: { mix() {} }, opacities: new Float32Array([1, 0]), parts: new Map([["ArmA", 0], ["ArmB", 1]]), pose: { raise: (k: number, v: number) => { if (v > 0.5) raised.push(k); } } };
+    // the old motion at full holds the eyes shut (factor 0); the new one is a quarter in and wants them open
+    const f = applyMotions([sampleMotion(mo(0, 0), 2), sampleMotion(mo(1, 1), 0.25)], t);
+    const quarter = sampleMotion(mo(1, 1), 0.25).fade;
+    expect(f.eye).toBeCloseTo(quarter);
+    expect(t.opacities[1]).toBeCloseTo(quarter);
+    expect(raised).toEqual([]); // under half: the old arm stays
+    applyMotions([sampleMotion(mo(1, 1), 0.75)], t);
+    expect(raised).toEqual([1]);
   });
 
   test("a pose shows one part per group, and a raised part takes over", () => {

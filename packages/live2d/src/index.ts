@@ -4,8 +4,9 @@ export { filesFrom, findModel, modelFromFiles, modelFromUrl, joinPath, settingsG
 export { parseMotion, curveValue, sampleMotion, parseExpression, blendExpression, ease, type Motion, type Curve, type MotionFrame, type Expression, type ExpressionBlend } from "./motion.js";
 export { Blinker, Gaze, breathAt, seeded } from "./idle.js";
 export { Params } from "./params.js";
-export { MotionPlayer, ExpressionPlayer } from "./player.js";
+export { MotionPlayer, ExpressionPlayer, applyMotions } from "./player.js";
 export { PoseGroups } from "./pose.js";
+export { Physics, normalizePhysicsInput, type PhysicsParams } from "./physics.js";
 export { createLive2D, type Live2DModel, type Live2DOptions } from "./model.js";
 export { type Live2DFrame } from "./view.js";
 export { fitMatrix, modelBounds } from "./render.js";

@@ -1,17 +1,19 @@
 /**
  * A Live2D model on a canvas. This file wires the parts and fixes the order
- * of each frame: the parameters' defaults, then motions (crossfaded), the
- * pose, the expression, the blink, the breath, the look and the mouth, then
- * values held by hand, clamped to each parameter's range. The parts live in
- * their own files: params, player, pose, idle, view and render. Physics
- * (.physics3.json) is not run.
+ * of each frame: the parameters' defaults, then motions (crossfaded, their
+ * part opacities and blink and lip factors blended by each motion's fade),
+ * the pose, the expression, the blink, the breath, the look and the mouth,
+ * then physics on what they made, then values held by hand, clamped to each
+ * parameter's range. The parts live in their own files: params, player,
+ * pose, idle, physics, view and render.
  */
 
 import { coreVersion, loadCubismCore, Live2DError, openModel, type CoreOptions, type CubismCore } from "./core.js";
 import { settingsGroup, type ModelSource } from "./files.js";
 import { Blinker, breathAt, Gaze, seeded } from "./idle.js";
 import { Params } from "./params.js";
-import { ExpressionPlayer, MotionPlayer } from "./player.js";
+import { Physics } from "./physics.js";
+import { applyMotions, ExpressionPlayer, MotionPlayer } from "./player.js";
 import { PoseGroups } from "./pose.js";
 import { Renderer } from "./render.js";
 import { View, type Live2DFrame } from "./view.js";
@@ -30,6 +32,8 @@ export interface Live2DOptions extends CoreOptions {
   loop?: boolean;
   /** 0 to 1, for blink timing and idle picks. Default a seeded generator. */
   rng?: () => number;
+  /** Run the model's .physics3.json when it has one. Default true. */
+  physics?: boolean;
 }
 
 /** A model on a canvas, with its controls. */
@@ -44,6 +48,10 @@ export interface Live2DModel {
   readonly parameters: string[];
   /** Files the settings name that the source did not hold. */
   readonly missing: string[];
+  /** Physics chains running: 0 without a physics file or with physics off. */
+  readonly physics: number;
+  /** A parameter's value after the last frame, or NaN for an id the model lacks. */
+  value(id: string): number;
   /** Fades to an expression by name, or back to none. */
   expression(name: string | null): boolean;
   /** Plays a motion of a group, by index or at random; returns false when the group has none. */
@@ -87,6 +95,7 @@ export async function createLive2D(canvas: HTMLCanvasElement, source: ModelSourc
   const motions = new MotionPlayer(source.motions, rng, auto);
   const faces = new ExpressionPlayer(source.expressions);
   const pose = new PoseGroups(source.pose, model.parts.ids);
+  const physics = o.physics !== false && source.physics ? new Physics(source.physics) : null;
   const ids = (group: string, fallback: string[]) => {
     const named = settingsGroup(source.settings, group).filter((id) => params.has(id));
     return named.length ? named : fallback.filter((id) => params.has(id));
@@ -102,19 +111,7 @@ export async function createLive2D(canvas: HTMLCanvasElement, source: ModelSourc
   function step(dt: number) {
     now += dt;
     params.reset();
-    let eyeFactor = 1;
-    let lipFactor = 1;
-    for (const f of motions.step(now)) {
-      for (const [id, { value, weight }] of f.params) params.mix(id, value, weight);
-      for (const [id, v] of f.parts) {
-        const k = parts.get(id);
-        if (k === undefined) continue;
-        model.parts.opacities[k] = v;
-        pose.raise(k, v);
-      }
-      eyeFactor = f.groups.get("EyeBlink") ?? eyeFactor;
-      lipFactor = f.groups.get("LipSync") ?? lipFactor;
-    }
+    const { eye: eyeFactor, lip: lipFactor } = applyMotions(motions.step(now), { params, opacities: model.parts.opacities, parts, pose });
     pose.apply(model.parts.opacities);
     for (const { e, weight } of faces.step(now)) for (const p of e.params) params.blend(p.id, p, weight);
     if (auto) {
@@ -124,6 +121,7 @@ export async function createLive2D(canvas: HTMLCanvasElement, source: ModelSourc
     }
     for (const [id, v] of gaze.step(dt)) params.add(id, v);
     for (const id of lips) params.add(id, mouthOpen * MOUTH_GAIN * lipFactor);
+    physics?.update(dt, params);
     params.finish();
     model.update();
   }
@@ -140,6 +138,8 @@ export async function createLive2D(canvas: HTMLCanvasElement, source: ModelSourc
     motions: motions.counts,
     parameters: params.ids,
     missing: [...source.missing],
+    physics: physics?.count ?? 0,
+    value: (id) => params.get(id),
     expression: (name) => faces.set(name, now),
     motion: (group, index) => motions.play(group, now, index),
     mouth(v) {
