@@ -84,7 +84,7 @@ const clip = retargetAnimation(source.animations[0]!, source.scene, avatar.scene
 mixer.clipAction(clip).play();
 ```
 
-`LiveRetarget` copies a driver rig's pose onto a target every frame, so a clip library on the driver plays on any model. `readVrma` reads a VRM animation by the file's own humanoid table with three's `GLTFLoader`; `pickTake` picks a take by name, else `mixamo.com`, else the longest, and `firstPlayable` tries a file's format variants until one plays.
+`poseFrame(clip, scene, frame)` puts one frame of a bound clip on a scene's nodes with no mixer, so your own clock drives it, for instance to read each frame of a pose as it plays. `LiveRetarget` copies a driver rig's pose onto a target every frame, so a clip library on the driver plays on any model. `readVrma` reads a VRM animation by the file's own humanoid table with three's `GLTFLoader`; `pickTake` picks a take by name, else `mixamo.com`, else the longest, and `firstPlayable` tries a file's format variants until one plays.
 
 ### analysis
 
@@ -105,6 +105,7 @@ mixer.clipAction(clip).play();
 | [`readVmd`](../../docs/api/retarget/formats.md#readvmd) | a VMD as motion and face tracks |
 | [`parseUnityAnim`](../../docs/api/retarget/formats.md#parseunityanim) | read a Unity text clip |
 | [`retargetAnimation`](../../docs/api/retarget/three.md#retargetanimation) | a three.js clip from one scene onto another |
+| [`poseFrame`](../../docs/api/retarget/three.md#poseframe) | one frame of a clip on a scene's nodes, no mixer |
 | [`LiveRetarget`](../../docs/api/retarget/three.md#liveretarget) | copy a driver's pose onto a target every frame |
 | [`readVrma`](../../docs/api/retarget/three.md#readvrma) | read a VRM animation file |
 
@@ -162,12 +163,13 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | check | result | label |
 |---|---|---|
 | `cargo test -p hackbuild-retarget` | 19 of 19 pass, clippy clean natively and for wasm32 | counted |
-| `npx vitest run packages/retarget` | 11 of 11 pass, one a fast-check property over the binary format | counted |
+| `npx vitest run packages/retarget` | 22 of 22 pass, one a fast-check property over the binary format | counted |
 | a rig facing -Z, in centimeters, A pose arms, scrambled bind orientations, 5 seeded motions of 12 frames | bind then read back gives the same rotations within 1e-6 rad and hip offsets within 1e-9; limbs point as the reference body's within 1e-9 | computed |
 | a half size body | hip travel halves | computed |
 | a VMD left arm with no key, a 5 unit center key | arm 35 degrees below horizontal, hips move 0.4 m | computed |
 | a BVH arm keyed 60 degrees down | reads 60 degrees in the normalized space | computed |
 | a three.js clip on a 1 m body onto a 60 times larger body facing the other way | same arm angle in the body frame and same share of hip height, within 1e-6; `LiveRetarget` limb directions within 1e-6 | computed |
+| `poseFrame` on that larger, turned body, middle and past the end frames, with and without keyed hips | every node's rotation and position equal the mixer's at that frame's time, within 1e-5 and 1e-4 | computed |
 | a BVH root with zero OFFSET starting crouched, hips at 60 on a 90 leg | rests at 90 | computed |
 | VMD foot IK key 0.1 hip heights forward, body 0.15 lower | foot on target within 1 mm, knee in front of the hip to ankle line | computed |
 | a foot IK target 3 hip heights down | straight leg of 0.83 m, no NaN | computed |
@@ -190,7 +192,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 154,668 bytes | 162,401 bytes |
 | `dist/wasm/retarget_bg.wasm` | 111,212 bytes | 116,772 bytes |
-| `dist/retarget.iife.js` (single file build) | 185,152 bytes | 194,409 bytes |
+| `dist/retarget.iife.js` (single file build) | 185,347 bytes | 194,614 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

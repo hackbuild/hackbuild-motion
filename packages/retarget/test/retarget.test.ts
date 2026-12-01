@@ -19,7 +19,7 @@ import {
   settleOnFloor,
   unpackMotion,
 } from "../src/index.js";
-import { LiveRetarget, retargetAnimation, skeletonFromObject3D } from "../src/three.js";
+import { LiveRetarget, poseFrame, retargetAnimation, sampleAnimationClip, skeletonFromObject3D, toAnimationClip } from "../src/three.js";
 
 const here = import.meta.dirname;
 const golden = JSON.parse(readFileSync(join(here, "../../../crates/retarget/tests/golden.json"), "utf8")) as { seed: number; values: number[] };
@@ -275,6 +275,58 @@ describe("three adapter", () => {
     // hips travel 0.2 m on a 0.95 m hip height comes out as 0.2 hip heights on the target
     const hips = pos("mixamorigHips");
     expect(Math.abs(hips.z) / (dst.getObjectByName("mixamorigHips")!.getWorldPosition(new THREE.Vector3()).y - 0.02 * 60)).toBeCloseTo(0.2 / (0.95 - 0.02), 6);
+  });
+
+  it("poseFrame sets each node as the clip played at that frame's time does", () => {
+    const src = mixamoBody(1, 0);
+    const arm = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -1.0);
+    const leg = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.6);
+    const anim = new THREE.AnimationClip("raise", 1, [
+      new THREE.QuaternionKeyframeTrack("mixamorigLeftArm.quaternion", [0, 1], [0, 0, 0, 1, ...arm.toArray()]),
+      new THREE.QuaternionKeyframeTrack("mixamorigRightUpLeg.quaternion", [0, 1], [0, 0, 0, 1, ...leg.toArray()]),
+      new THREE.VectorKeyframeTrack("mixamorigHips.position", [0, 1], [0, 0.95, 0, 0.1, 0.9, 0.2]),
+    ]);
+    const srcScene = skeletonFromObject3D(src);
+    const from = new RetargetRig(srcScene.skeleton);
+    // a scaled, turned armature, so root joints go through model root space
+    const dst = mixamoBody(60, Math.PI);
+    const dstScene = skeletonFromObject3D(dst);
+    const onto = new RetargetRig(dstScene.skeleton, { unit: 0.01 });
+    const clip = onto.bind(from.toHumanoid(sampleAnimationClip(anim, src, srcScene)));
+    from.dispose();
+    onto.dispose();
+    const f = Math.floor(clip.times.length / 2);
+    const mixer = new THREE.AnimationMixer(dst);
+    const action = mixer.clipAction(toAnimationClip(clip, dstScene));
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.play();
+    mixer.setTime(clip.times[f]!);
+    const twin = mixamoBody(60, Math.PI);
+    const twinScene = skeletonFromObject3D(twin);
+    poseFrame(clip, twinScene, f);
+    let turned = 0;
+    twinScene.nodes.forEach((o, j) => {
+      const want = dstScene.nodes[j]!;
+      expect(Math.abs(o.quaternion.dot(want.quaternion))).toBeCloseTo(1, 5);
+      expect(o.position.distanceTo(want.position)).toBeLessThan(1e-4);
+      if (Math.abs(o.quaternion.w) < 0.999) turned++;
+    });
+    expect(turned).toBeGreaterThan(1); // the arm and the leg moved, so the check had something to compare
+    // a frame past either end holds the end
+    poseFrame(clip, twinScene, 1e9);
+    mixer.setTime(clip.times[clip.times.length - 1]!);
+    twinScene.nodes.forEach((o, j) => expect(Math.abs(o.quaternion.dot(dstScene.nodes[j]!.quaternion))).toBeCloseTo(1, 5));
+    // with no joint keyed to move, a root joint's turn still comes out of model root space
+    const still = { ...clip, moves: new Uint8Array(clip.moves.length) };
+    const other = mixer.clipAction(toAnimationClip(still, dstScene, "still"));
+    mixer.stopAllAction();
+    other.setLoop(THREE.LoopOnce, 1);
+    other.clampWhenFinished = true;
+    other.play();
+    mixer.setTime(clip.times[f]!);
+    poseFrame(still, twinScene, f);
+    twinScene.nodes.forEach((o, j) => expect(Math.abs(o.quaternion.dot(dstScene.nodes[j]!.quaternion))).toBeCloseTo(1, 5));
   });
 
   it("live retarget copies a driver pose every frame", () => {

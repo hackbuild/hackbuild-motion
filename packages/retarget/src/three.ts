@@ -154,6 +154,32 @@ export function toAnimationClip(clip: Clip, scene: SceneSkeleton, name = "retarg
 }
 
 /**
+ * Puts one frame of a Clip on a scene skeleton's nodes, as `toAnimationClip`
+ * played at that frame's time would, with no mixer: the caller owns the
+ * clock. Rotations always; translations of the joints the clip keys.
+ */
+export function poseFrame(clip: Clip, scene: SceneSkeleton, frame: number): void {
+  const { nodes, rootParents, scales } = scene;
+  const n = nodes.length;
+  const frames = clip.times.length;
+  if (!frames) return;
+  const f = Math.min(frames - 1, Math.max(0, Math.round(frame)));
+  for (let j = 0; j < n; j++) {
+    const o = nodes[j]!;
+    o.quaternion.fromArray(clip.rotations, (f * n + j) * 4);
+    if (!clip.moves[j]) {
+      const m = rootParents.get(j);
+      if (m) o.quaternion.premultiply(decompose(m.clone().invert()));
+      continue;
+    }
+    o.position.fromArray(clip.translations, (f * n + j) * 3);
+    const m = rootParents.get(j);
+    if (m) rootSpace(m, o.position, o.quaternion, true);
+    else o.position.divideScalar(scales[j]!);
+  }
+}
+
+/**
  * Retargets an AnimationClip made for `srcRoot` onto `dstRoot`. Both models
  * must stand in their rest pose when this runs.
  */

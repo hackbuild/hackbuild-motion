@@ -145,6 +145,34 @@ longest.
 
 ***
 
+### poseFrame()
+
+```ts
+function poseFrame(
+   clip, 
+   scene, 
+   frame
+): void;
+```
+
+Puts one frame of a Clip on a scene skeleton's nodes, as `toAnimationClip`
+played at that frame's time would, with no mixer: the caller owns the
+clock. Rotations always; translations of the joints the clip keys.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `clip` | [`Clip`](index.md#clip) |
+| `scene` | [`SceneSkeleton`](#sceneskeleton) |
+| `frame` | `number` |
+
+#### Returns
+
+`void`
+
+***
+
 ### readVrma()
 
 ```ts

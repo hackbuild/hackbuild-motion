@@ -48,7 +48,7 @@
     "@hackbuild/retarget": {
       "main: dist/index.js bundled": 154668,
       "dist/wasm/retarget_bg.wasm": 111212,
-      "dist/retarget.iife.js": 185152
+      "dist/retarget.iife.js": 185347
     },
     "@hackbuild/rig": {
       "main: dist/index.js bundled": 89029,

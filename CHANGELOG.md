@@ -4,6 +4,16 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Recorded clips onto a body by your own clock, 2026-12-01
+
+- retarget 0.2.0: `poseFrame(clip, scene, frame)` in `/three` puts one
+  frame of a bound clip on a scene skeleton's nodes, as `toAnimationClip`
+  played at that time would, with no mixer. With it a bvh or vrma clip,
+  bound onto a person, is read frame by frame by humanoid's `PoseToRobot`
+  and played by the G1 under GEAR-SONIC: six of the seven VRMA motion pack
+  clips and a walk made in code stay up, 7.8 to 10.4 degrees mean tracking;
+  the greeting topples it at 0.5 s (research probe, measured).
+
 ### Getting back up, and moves on the actuators, 2026-12-01
 
 - humanoid 0.6.0: `Humanoid.getUp()` lifts a fallen robot with a helping

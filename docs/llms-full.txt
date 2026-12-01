@@ -7603,6 +7603,12 @@ function pickTake<T extends { duration: number; name: string }>(clips: readonly 
 The take to play from a file that holds several (FBX stacks, glTF animations): the one named `take`, else the `mixamo.com` take, else the longest.
 
 ```ts
+function poseFrame(clip: Clip, scene: SceneSkeleton, frame: number): void
+```
+
+Puts one frame of a Clip on a scene skeleton's nodes, as `toAnimationClip` played at that frame's time would, with no mixer: the caller owns the clock.
+
+```ts
 function readVrma(data: ArrayBuffer, fps?: number): Promise<{ faces: FaceTrack[]; motion: HumanoidMotion }>
 ```
 
