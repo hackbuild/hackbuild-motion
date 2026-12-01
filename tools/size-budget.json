@@ -72,8 +72,8 @@
       "dist/live2d.iife.js": 15633
     },
     "@hackbuild/humanoid": {
-      "main: dist/index.js bundled": 9468,
-      "dist/humanoid.iife.js": 20586
+      "main: dist/index.js bundled": 11295,
+      "dist/humanoid.iife.js": 22839
     }
   }
 }

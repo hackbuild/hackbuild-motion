@@ -35,6 +35,20 @@ True once [dispose](#dispose) ran; the data's arrays must not be read after that
 
 `boolean`
 
+##### gettingUp
+
+###### Get Signature
+
+```ts
+get gettingUp(): boolean;
+```
+
+True while [getUp](#getup) still holds the robot.
+
+###### Returns
+
+`boolean`
+
 ##### moving
 
 ###### Get Signature
@@ -44,6 +58,20 @@ get moving(): boolean;
 ```
 
 True while a [moveTo](#moveto) is still easing.
+
+###### Returns
+
+`boolean`
+
+##### playing
+
+###### Get Signature
+
+```ts
+get playing(): boolean;
+```
+
+True while a [play](#play) runs.
 
 ###### Returns
 
@@ -144,6 +172,32 @@ Recomputes positions and poses from qpos without stepping time: call it after wr
 
 `void`
 
+##### getUp()
+
+```ts
+getUp(o?): void;
+```
+
+Gets a fallen robot back on its feet over `seconds` (default 2.5): a spring and damper on the
+root body lift it toward `height` and turn it upright, heading kept, holding its weight; the hand
+lets go over the last 40 percent, on that timer, standing or not (the G1 stands by then in every
+fall measured). With a keyframe (`key`, default the first) its controls ease in
+on the actuators over the first 60 percent and `height` defaults to its root height; pass
+`key: false` to leave the actuators to a controller (a policy on motors). Stops a motion or a move.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `o?` | \{ `height?`: `number`; `key?`: `string` \| `number` \| `false`; `seconds?`: `number`; \} |
+| `o.height?` | `number` |
+| `o.key?` | `string` \| `number` \| `false` |
+| `o.seconds?` | `number` |
+
+###### Returns
+
+`void`
+
 ##### hold()
 
 ```ts
@@ -197,8 +251,29 @@ jump in targets can topple a robot that a ramp of half a second leaves standing 
 
 | Parameter | Type | Default value |
 | ------ | ------ | ------ |
-| `targets` | `Record`\<`string`, `number`\> \| `ArrayLike`\<`number`\> | `undefined` |
+| `targets` | `ArrayLike`\<`number`\> \| `Record`\<`string`, `number`\> | `undefined` |
 | `seconds?` | `number` | `0.5` |
+
+###### Returns
+
+`void`
+
+##### play()
+
+```ts
+play(motion, joints): void;
+```
+
+Plays a motion on the position actuators: before each step the targets of `joints` are set from
+`motion(t)`, t in seconds since play, values in the order of `joints`. moveTo, hold, reset and
+getUp stop it.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `motion` | (`t`) => `ArrayLike`\<`number`\> |
+| `joints` | readonly `string`[] |
 
 ###### Returns
 
@@ -301,6 +376,24 @@ Advances by `seconds` in steps of the model's timestep, carrying the remainder; 
 ###### Returns
 
 `number`
+
+##### targetsOf()
+
+```ts
+targetsOf(key): number[];
+```
+
+A keyframe's controls (the actuators' targets) by name or index, a copy in actuator order, to pass to moveTo.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `key` | `string` \| `number` |
+
+###### Returns
+
+`number`[]
 
 ##### open()
 
@@ -498,16 +591,17 @@ A model's state; the arrays are views on the wasm heap, live after each step.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-ctrl"></a> `ctrl` | `Float64Array` |
-| <a id="property-geom_xmat"></a> `geom_xmat` | `Float64Array` |
-| <a id="property-geom_xpos"></a> `geom_xpos` | `Float64Array` |
-| <a id="property-qpos"></a> `qpos` | `Float64Array` |
-| <a id="property-qvel"></a> `qvel` | `Float64Array` |
-| <a id="property-time"></a> `time` | `number` |
-| <a id="property-xpos"></a> `xpos` | `Float64Array` |
-| <a id="property-xquat"></a> `xquat` | `Float64Array` |
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-ctrl"></a> `ctrl` | `Float64Array` | - |
+| <a id="property-geom_xmat"></a> `geom_xmat` | `Float64Array` | - |
+| <a id="property-geom_xpos"></a> `geom_xpos` | `Float64Array` | - |
+| <a id="property-qpos"></a> `qpos` | `Float64Array` | - |
+| <a id="property-qvel"></a> `qvel` | `Float64Array` | - |
+| <a id="property-time"></a> `time` | `number` | - |
+| <a id="property-xfrc_applied"></a> `xfrc_applied` | `Float64Array` | A force and a torque applied to each body, world frame at its centre of mass, 6 per body. |
+| <a id="property-xpos"></a> `xpos` | `Float64Array` | - |
+| <a id="property-xquat"></a> `xquat` | `Float64Array` | - |
 
 #### Methods
 
@@ -534,6 +628,7 @@ A compiled model: sizes, options and the arrays this library reads.
 | <a id="property-actuator_biastype"></a> `actuator_biastype` | `Int32Array` | Each actuator's bias: 0 none (a motor), 1 affine (a position or velocity servo). |
 | <a id="property-actuator_trnid"></a> `actuator_trnid` | `Int32Array` | - |
 | <a id="property-actuator_trntype"></a> `actuator_trntype` | `Int32Array` | What each actuator moves: 0 a joint. |
+| <a id="property-body_mass"></a> `body_mass` | `Float64Array` | Each body's mass, kilograms. |
 | <a id="property-body_parentid"></a> `body_parentid` | `Int32Array` | Each body's parent body; the world is body 0 and its own parent. |
 | <a id="property-body_pos"></a> `body_pos` | `Float64Array` | Each body's position in its parent's frame at qpos0, 3 per body. |
 | <a id="property-body_quat"></a> `body_quat` | `Float64Array` | Each body's orientation in its parent's frame at qpos0, [w, x, y, z] per body. |
@@ -549,6 +644,8 @@ A compiled model: sizes, options and the arrays this library reads.
 | <a id="property-jnt_qposadr"></a> `jnt_qposadr` | `Int32Array` | - |
 | <a id="property-jnt_range"></a> `jnt_range` | `Float64Array` | Each joint's range, lower and upper, used when `jnt_limited` is set. |
 | <a id="property-jnt_type"></a> `jnt_type` | `Int32Array` | - |
+| <a id="property-key_ctrl"></a> `key_ctrl` | `Float64Array` | Each keyframe's controls, nu per keyframe. |
+| <a id="property-key_qpos"></a> `key_qpos` | `Float64Array` | Each keyframe's qpos, nq per keyframe. |
 | <a id="property-mesh_face"></a> `mesh_face` | `Int32Array` | - |
 | <a id="property-mesh_faceadr"></a> `mesh_faceadr` | `Int32Array` | - |
 | <a id="property-mesh_facenum"></a> `mesh_facenum` | `Int32Array` | - |

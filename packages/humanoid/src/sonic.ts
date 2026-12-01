@@ -136,6 +136,8 @@ export class SonicDriver {
   private clock = 0;
   /** Bumped by play, so a tick that awaited inference across a restart does not move the new clock. */
   private plays = 0;
+  /** True while getUp lifts the robot and the policy waits. */
+  private lifting = false;
   /** Milliseconds the last tick's inference took (measured). */
   inferenceMs = 0;
   private adr: { qpos: number; qvel: number }[];
@@ -197,6 +199,24 @@ export class SonicDriver {
     if (this.motion) this.reference = this.motion(this.clock);
   }
 
+  /**
+   * Gets the robot back up after a fall: the policy pauses and the motors hold the standing angles
+   * while Humanoid.getUp lifts the robot to standing height and turns it upright over `seconds`;
+   * then the policy takes over again from a fresh history. A playing motion ends; the reference goes
+   * back to the standing angles.
+   */
+  getUp(seconds = 2.5): void {
+    if (this.sim.disposed) return;
+    this.reference = SONIC_JOINTS.defaults.slice();
+    this.sim.getUp({ key: false, height: 0.79, seconds });
+    this.lifting = true;
+  }
+
+  /** True while {@link getUp} lifts the robot and the policy waits. */
+  get gettingUp(): boolean {
+    return this.lifting;
+  }
+
   /** Whether a motion is playing. */
   get playing(): boolean {
     return this.motion !== null;
@@ -213,6 +233,7 @@ export class SonicDriver {
     if (sim.disposed) return;
     if (this.motion) this.reference = SONIC_JOINTS.defaults.slice();
     this.generation++;
+    this.lifting = false;
     sim.reset();
     const d = sim.data;
     d.qpos[2] = 0.79;
@@ -239,6 +260,13 @@ export class SonicDriver {
   /** One control tick: the policy's actions to joint targets, then the PD loop for one tick of timesteps. A tick that a reset or dispose overtakes does nothing more. */
   async tick(): Promise<void> {
     if (this.sim.disposed) return;
+    if (this.lifting) {
+      if (this.sim.gettingUp) return this.pd(SONIC_JOINTS.defaults);
+      // standing again: the policy starts from a history of this pose, not of the fall
+      this.lifting = false;
+      this.last.fill(0);
+      this.history.prime(this.state());
+    }
     const d = this.sim.data;
     const gen = this.generation;
     const t0 = performance.now();
@@ -247,12 +275,19 @@ export class SonicDriver {
     const motion = this.motion, plays = this.plays;
     const ref = motion ? referenceFrames(motion, this.clock) : [{ q: toPolicyOrder(this.still) }];
     const a = await this.sonic.act(encoderInput(ref, anchor), this.history);
-    if (gen !== this.generation || this.sim.disposed) return;
+    if (gen !== this.generation || this.sim.disposed || this.lifting) return;
     if (motion && this.plays === plays && this.motion === motion) this.clock += 1 / SONIC.hz;
     this.inferenceMs = performance.now() - t0;
     this.last = Float32Array.from(a);
     const pi = SONIC_JOINTS.policyIndex;
-    for (let j = 0; j < 29; j++) this.targets[j] = SONIC_JOINTS.defaults[j]! + a[pi[j]!]! * SONIC_JOINTS.scale[j]!;
+    const targets = SONIC_JOINTS.defaults.map((v, j) => v + a[pi[j]!]! * SONIC_JOINTS.scale[j]!);
+    this.pd(targets);
+  }
+
+  /** One tick of timesteps with the motors on a PD loop toward `targets` (the model's joint order). */
+  private pd(targets: readonly number[]): void {
+    const d = this.sim.data;
+    for (let j = 0; j < 29; j++) this.targets[j] = targets[j]!;
     const { kp, kd, effort } = SONIC_JOINTS;
     this.sim.run(this.perTick, () => {
       for (let j = 0; j < 29; j++) {

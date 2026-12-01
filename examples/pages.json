@@ -63,7 +63,7 @@
     },
     {
       "name": "humanoid",
-      "what": "a physics humanoid: mujoco runs the unitree g1 in the page, balanced by nvidia's gear-sonic policy or standing on its actuators alone; it crouches, raises an arm and takes a shove, and with the policy it squats and waves. nothing downloads until you press load.",
+      "what": "a physics humanoid: mujoco runs the unitree g1 in the page, balanced by nvidia's gear-sonic policy or standing on its actuators alone; it crouches, waves and takes a shove, gets back up when it falls, and with the policy it squats. nothing downloads until you press load.",
       "timeoutS": 120
     },
     {

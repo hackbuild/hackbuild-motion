@@ -4,6 +4,23 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Getting back up, and moves on the actuators, 2026-12-01
+
+- humanoid 0.6.0: `Humanoid.getUp()` lifts a fallen robot with a helping
+  hand (MuJoCo's external force on the root body: a spring and damper to
+  standing height, a torque to upright with the heading kept, its weight
+  held, letting go over the last 40 percent) while the actuators ease to a
+  keyframe; `SonicDriver.getUp()` waits the policy through it and resumes
+  from a fresh history. `Humanoid.play(motion, joints)` runs a motion on
+  position actuators; `targetsOf(key)`. On the G1: back up from a 0.6 m/s
+  fall on its actuators and from a 2 m/s fall under the policy, which then
+  catches a 1 m/s shove, facing within 0.02 rad of where it faced after
+  forward, backward and sideways falls (measured). An assist, not a learned
+  get up.
+- The demo page waves in place of raising an arm (on its actuators the
+  arms only), and gets back up by itself a second after it falls; its own checks shove
+  it over in both modes and pass.
+
 ### A person's clip played by the robot, 2026-12-01
 
 - humanoid 0.5.0: `PoseToRobot` in `/three` reads a humanoid body's pose as

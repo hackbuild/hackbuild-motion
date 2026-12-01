@@ -11,12 +11,11 @@ $("#controls").innerHTML = `
 <button class="hb-btn" id="load">load the g1 on its actuators only</button>
 <button class="hb-btn" id="stand" disabled>stand</button>
 <button class="hb-btn" id="crouch" disabled>crouch</button>
-<button class="hb-btn" id="arm" disabled>raise an arm</button>
-<button class="hb-btn" id="push" disabled>shove it</button>
+<button class="hb-btn" id="wave" disabled>wave</button>
 <button class="hb-btn" id="squat" hidden>squat</button>
-<button class="hb-btn" id="wave" hidden>wave</button>`;
+<button class="hb-btn" id="push" disabled>shove it</button>`;
 const loads = [$("#policy"), $("#load")] as HTMLButtonElement[];
-const buttons = ["stand", "crouch", "arm", "push"].map((id) => $(`#${id}`) as HTMLButtonElement);
+const buttons = ["stand", "crouch", "wave", "push"].map((id) => $(`#${id}`) as HTMLButtonElement);
 const { renderer, scene, camera, controls } = stage([0, 0.7, 0], 1.9);
 const timer = new FrameTimer();
 let robot: Humanoid | null = null;
@@ -30,7 +29,6 @@ const pose = (base: readonly number[], o: Record<string, number>) => base.map((v
 // on its actuators alone this one eased over 0.8 s holds at 0.671 m and the policy's topples it
 const CROUCH_POLICY = { left_hip_pitch_joint: -0.7, right_hip_pitch_joint: -0.7, left_knee_joint: 1.3, right_knee_joint: 1.3, left_ankle_pitch_joint: -0.6, right_ankle_pitch_joint: -0.6 };
 const CROUCH = { left_hip_pitch_joint: -0.6, right_hip_pitch_joint: -0.6, left_knee_joint: 1.2, right_knee_joint: 1.2, left_ankle_pitch_joint: -0.6, right_ankle_pitch_joint: -0.6 };
-const ARM = { right_shoulder_pitch_joint: -1.6, right_elbow_joint: 0.3 };
 
 async function open(withPolicy: boolean) {
   for (const b of loads) b.disabled = true;
@@ -59,13 +57,13 @@ async function open(withPolicy: boolean) {
     } else sim.reset(G1.keyframe);
     robot = sim;
     // moving references need the policy to balance them
-    for (const id of ["squat", "wave"]) ($(`#${id}`) as HTMLButtonElement).hidden = !withPolicy;
+    ($("#squat") as HTMLButtonElement).hidden = !withPolicy; // a squat moves the legs: it needs the policy to balance it
     view = new HumanoidView(sim);
     scene.add(view.root);
     for (const b of buttons) b.disabled = false;
     Object.assign(r.numbers, { "mujoco load ms (measured)": mujocoMs, "g1 files ms (measured)": fetchMs }, withPolicy ? { "policy load ms (measured)": policyMs } : {});
     readout({ robot: withPolicy ? G1_SONIC.name : G1.name, joints: sim.actuated.length, meshes: view.count, "mujoco load ms (measured)": mujocoMs, "g1 files ms (measured)": fetchMs, ...(withPolicy ? { "policy load ms (measured)": policyMs } : {}) });
-    status(withPolicy ? `${lines.join(" ")} ${G1_SONIC.licence} the policy balances the g1 50 times a second; shove it.` : `${lines[0] ?? ""} ${G1.licence} the g1 holds the targets it is given and does not balance itself, so a shove topples it; stand puts it back.`, "ok");
+    status(withPolicy ? `${lines.join(" ")} ${G1_SONIC.licence} the policy balances the g1 50 times a second; shove it.` : `${lines[0] ?? ""} ${G1.licence} the g1 holds the targets it is given and does not balance itself, so a shove topples it; it gets back up by itself.`, "ok");
   } catch (e) {
     status(e instanceof Error ? e.message : String(e), "bad");
     for (const b of loads) b.disabled = false;
@@ -74,26 +72,35 @@ async function open(withPolicy: boolean) {
 
 $("#policy").addEventListener("click", () => void open(true));
 $("#load").addEventListener("click", () => void open(false));
+// fallen: back on its feet with a helping hand, a spring on the pelvis that lets go after 2.5 s
+const fallen = () => (robot?.pose("pelvis")?.pos[2] ?? 1) < 0.4;
+const gettingUp = () => (driver ? driver.gettingUp : !!robot?.gettingUp);
+const getUp = () => (driver ? driver.getUp() : robot?.getUp({ key: G1.keyframe }));
 $("#stand").addEventListener("click", () => {
-  if (!driver) return robot?.reset(G1.keyframe);
-  driver.reference = SONIC_JOINTS.defaults.slice();
-  // fallen: back on its feet at the origin
-  if ((robot?.pose("pelvis")?.pos[2] ?? 1) < 0.4) driver.reset();
+  if (fallen()) return getUp();
+  if (driver) driver.reference = SONIC_JOINTS.defaults.slice();
+  else robot?.moveTo(robot.targetsOf(G1.keyframe), 0.8);
 });
 // on its actuators alone, poses ease in over 0.8 s: a sudden jump in targets can topple it
 $("#crouch").addEventListener("click", () => (driver ? (driver.reference = pose(SONIC_JOINTS.defaults, CROUCH_POLICY)) : robot?.moveTo(CROUCH, 0.8)));
-$("#arm").addEventListener("click", () => (driver ? (driver.reference = pose(driver.reference, ARM)) : robot?.moveTo(ARM, 0.8)));
 $("#push").addEventListener("click", () => robot?.push(driver ? 1 : 0.6, 0));
-// a motion the encoder reads ten frames ahead; stand, crouch or an arm ends it
+// a motion: with the policy the encoder reads it ten frames ahead, on the actuators alone it sets their targets; stand or crouch ends it
 $("#squat").addEventListener("click", () => driver?.play(squat()));
-$("#wave").addEventListener("click", () => driver?.play(wave()));
+// on the actuators alone the legs hold their pose: the wave moves the arms only
+const ARMS = G1.joints.filter((j) => /shoulder|elbow|wrist/.test(j));
+const armsOf = (m: (t: number) => number[]) => (t: number) => ARMS.map((j) => m(t)[G1.joints.indexOf(j)]!);
+$("#wave").addEventListener("click", () => (driver ? driver.play(wave()) : robot?.play(armsOf(wave()), ARMS)));
 
 let last = performance.now();
+let down = 0; // seconds the robot has lain fallen
 function frame(now: number) {
   timer.tick(now);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (robot && view) {
+    // down for a second: it gets back up by itself
+    down = fallen() && !gettingUp() ? down + dt : 0;
+    if (down > 1) (getUp(), (down = 0));
     if (driver) void driver.advance(dt).then(() => view!.update());
     else {
       timer.time(() => robot!.step(dt));
@@ -103,7 +110,7 @@ function frame(now: number) {
   controls.update();
   renderer.render(scene, camera);
   if (robot && Math.round(now / 250) !== Math.round((now - 16) / 250))
-    readout({ "pelvis height m (measured)": robot.pose("pelvis")?.pos[2] ?? 0, "time s": robot.time, "fps p50 (measured)": timer.stats().fpsP50, ...(driver ? { "policy ms a tick (measured)": driver.inferenceMs } : { "step ms p95 (measured)": timer.stats().workMsP95 }) });
+    readout({ "pelvis height m (measured)": robot.pose("pelvis")?.pos[2] ?? 0, "getting back up": gettingUp() ? "yes" : "no", "time s": robot.time, "fps p50 (measured)": timer.stats().fpsP50, ...(driver ? { "policy ms a tick (measured)": driver.inferenceMs } : { "step ms p95 (measured)": timer.stats().workMsP95 }) });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -123,8 +130,19 @@ if (auto) {
     Object.assign(r.numbers, timer.numbers(), { "standing pelvis m (measured)": stood, "crouched pelvis m (measured)": crouched });
     const ok = stood > 0.75 && crouched < stood - 0.05 && crouched > 0.5;
     check(r, "humanoid: the g1 stands on its keyframe and crouches on its actuators at real frame rate", ok ? "pass" : "fail", `pelvis ${stood.toFixed(3)} then ${crouched.toFixed(3)} m`);
+    // a shove topples it; a second down, it gets back up by itself
+    rb.moveTo(rb.targetsOf(G1.keyframe), 0.8);
+    await sleep(1500);
+    rb.push(0.6, 0);
+    let lowest = Infinity;
+    for (let i = 0; i < 20; i++) (await sleep(100), (lowest = Math.min(lowest, rb.pose("pelvis")!.pos[2])));
+    await sleep(5000);
+    const up = rb.pose("pelvis")!.pos[2];
+    Object.assign(r.numbers, { "lowest pelvis after a shove m (measured)": lowest, "pelvis 5 s later m (measured)": up });
+    const rose = lowest < 0.3 && up > 0.75;
+    check(r, "humanoid: shoved over on its actuators, the g1 gets back up by itself", rose ? "pass" : "fail", `pelvis down to ${lowest.toFixed(3)}, then ${up.toFixed(3)} m`);
     check(r, "humanoid: the balance policy stands the g1 and takes a shove", "not run", "the policy weights are 91 mb; open the page with ?auto&policy to fetch them");
-    finish(r, ok ? "pass" : "fail");
+    finish(r, ok && rose ? "pass" : "fail");
   } else {
     await sleep(4000);
     const stood = rb.pose("pelvis")!.pos[2];
@@ -145,6 +163,17 @@ if (auto) {
     Object.assign(r.numbers, { "lowest pelvis in a squat m (measured)": low, "pelvis after the squat m (measured)": back });
     const squatted = low < 0.72 && low > 0.55 && back > 0.7;
     check(r, "humanoid: the policy plays a squat as a moving reference", squatted ? "pass" : "fail", `pelvis down to ${low.toFixed(3)}, back at ${back.toFixed(3)} m`);
-    finish(r, ok && squatted ? "pass" : "fail");
+    // a shove too hard to catch topples it; it gets back up by itself and the policy balances it again
+    (driver as SonicDriver | null)!.reference = SONIC_JOINTS.defaults.slice();
+    await sleep(1500);
+    rb.push(2.5, 0);
+    let fell = Infinity;
+    for (let i = 0; i < 25; i++) (await sleep(100), (fell = Math.min(fell, rb.pose("pelvis")!.pos[2])));
+    await sleep(8000);
+    const again = rb.pose("pelvis")!.pos[2];
+    Object.assign(r.numbers, { "lowest pelvis after a 2.5 m/s shove m (measured)": fell, "pelvis 8 s later m (measured)": again });
+    const rose = fell < 0.3 && again > 0.7;
+    check(r, "humanoid: knocked down under the policy, the g1 gets back up and balances again", rose ? "pass" : "fail", `pelvis down to ${fell.toFixed(3)}, then ${again.toFixed(3)} m`);
+    finish(r, ok && squatted && rose ? "pass" : "fail");
   }
 }

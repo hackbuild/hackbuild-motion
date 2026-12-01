@@ -31,6 +31,12 @@ export interface MjModel {
   jnt_qposadr: Int32Array;
   jnt_dofadr: Int32Array;
   jnt_bodyid: Int32Array;
+  /** Each body's mass, kilograms. */
+  body_mass: Float64Array;
+  /** Each keyframe's qpos, nq per keyframe. */
+  key_qpos: Float64Array;
+  /** Each keyframe's controls, nu per keyframe. */
+  key_ctrl: Float64Array;
   /** The reference configuration; a hinge turns its body by its angle minus this. */
   qpos0: Float64Array;
   /** Each joint's axis in its body's frame, 3 per joint. */
@@ -76,6 +82,8 @@ export interface MjData {
   qpos: Float64Array;
   qvel: Float64Array;
   ctrl: Float64Array;
+  /** A force and a torque applied to each body, world frame at its centre of mass, 6 per body. */
+  xfrc_applied: Float64Array;
   xpos: Float64Array;
   xquat: Float64Array;
   geom_xpos: Float64Array;

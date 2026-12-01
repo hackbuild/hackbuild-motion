@@ -113,6 +113,20 @@ new SonicDriver(sonic, sim): SonicDriver;
 
 #### Accessors
 
+##### gettingUp
+
+###### Get Signature
+
+```ts
+get gettingUp(): boolean;
+```
+
+True while [getUp](#getup) lifts the robot and the policy waits.
+
+###### Returns
+
+`boolean`
+
 ##### motionTime
 
 ###### Get Signature
@@ -192,6 +206,27 @@ runs adds its time to the carry and returns 0. Returns the ticks run; 0 once the
 ###### Returns
 
 `Promise`\<`number`\>
+
+##### getUp()
+
+```ts
+getUp(seconds?): void;
+```
+
+Gets the robot back up after a fall: the policy pauses and the motors hold the standing angles
+while Humanoid.getUp lifts the robot to standing height and turns it upright over `seconds`;
+then the policy takes over again from a fresh history. A playing motion ends; the reference goes
+back to the standing angles.
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `seconds?` | `number` | `2.5` |
+
+###### Returns
+
+`void`
 
 ##### play()
 

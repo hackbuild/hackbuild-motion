@@ -6,7 +6,9 @@
  * made is freed by `dispose`.
  */
 
+import { assistWrench } from "./assist.js";
 import type { ModelFiles } from "./files.js";
+import { qrotate, type Q } from "./quat.js";
 import { HumanoidError, type MjData, type MjModel, type Mujoco } from "./runtime.js";
 
 /** A body's world pose: position x y z and quaternion w x y z, in MuJoCo's frame. */
@@ -36,6 +38,8 @@ export class Humanoid {
   private carry = 0;
   private gone = false;
   private ramp: { idx: number[]; from: number[]; to: number[]; t0: number; dur: number } | null = null;
+  private motion: { play: (t: number) => ArrayLike<number>; idx: number[]; t0: number } | null = null;
+  private assist: { t0: number; dur: number; height: number; mass: number; inertia: number; body: number; dof: number; qadr: number } | null = null;
 
   private constructor(private mj: Mujoco, model: MjModel, missing: string[]) {
     this.model = model;
@@ -95,6 +99,8 @@ export class Humanoid {
     this.mj.mj_forward(this.model, this.data);
     this.carry = 0;
     this.ramp = null;
+    this.motion = null;
+    this.endAssist();
   }
 
   /**
@@ -113,6 +119,7 @@ export class Humanoid {
         idx.push(i);
         to.push(v);
       }
+    this.motion = null;
     this.ramp = { idx, from: idx.map((i) => this.data.ctrl[i]!), to, t0: this.data.time, dur: Math.max(0, seconds) };
     if (seconds <= 0) this.applyRamp();
   }
@@ -135,6 +142,7 @@ export class Humanoid {
   hold(): void {
     const { model, data } = this;
     this.ramp = null;
+    this.motion = null;
     for (let i = 0; i < model.nu; i++) {
       if (model.actuator_trntype[i] !== JOINT) continue;
       const j = model.actuator_trnid[i * 2]!;
@@ -149,7 +157,7 @@ export class Humanoid {
     // counted by division, so float drift in the carry never drops a step
     const n = Math.floor(this.carry / this.timestep + 1e-6);
     for (let i = 0; i < n; i++) {
-      this.applyRamp();
+      this.beforeStep();
       this.mj.mj_step(this.model, this.data);
     }
     this.carry = Math.max(0, this.carry - n * this.timestep);
@@ -160,11 +168,105 @@ export class Humanoid {
   run(n: number, control?: (sim: Humanoid) => void): void {
     if (this.gone) return;
     for (let i = 0; i < n; i++) {
-      // the ramp first, so a controller's output is what steps
-      this.applyRamp();
+      // the ramp, a motion and the hand first, so a controller's output is what steps
+      this.beforeStep();
       control?.(this);
       this.mj.mj_step(this.model, this.data);
     }
+  }
+
+  /**
+   * Plays a motion on the position actuators: before each step the targets of `joints` are set from
+   * `motion(t)`, t in seconds since play, values in the order of `joints`. moveTo, hold, reset and
+   * getUp stop it.
+   */
+  play(motion: (t: number) => ArrayLike<number>, joints: readonly string[]): void {
+    const idx = joints.map((j) => {
+      const i = this.actuated.indexOf(j);
+      if (i < 0) throw new HumanoidError(`no actuator drives ${j}.`);
+      return i;
+    });
+    // a ramp on other joints (a get up's) carries on; on these the motion wins
+    this.motion = { play: motion, idx, t0: this.data.time };
+  }
+
+  /** A keyframe's controls (the actuators' targets) by name or index, a copy in actuator order, to pass to moveTo. */
+  targetsOf(key: string | number): number[] {
+    const k = typeof key === "string" ? this.keyframes.indexOf(key) : key;
+    if (k < 0 || k >= this.model.nkey) throw new HumanoidError(`the model has no keyframe ${key}; it has ${this.keyframes.join(", ") || "none"}.`);
+    return Array.from(this.model.key_ctrl.subarray(k * this.model.nu, (k + 1) * this.model.nu));
+  }
+
+  /** True while a {@link play} runs. */
+  get playing(): boolean {
+    return this.motion !== null;
+  }
+
+  /**
+   * Gets a fallen robot back on its feet over `seconds` (default 2.5): a spring and damper on the
+   * root body lift it toward `height` and turn it upright, heading kept, holding its weight; the hand
+   * lets go over the last 40 percent, on that timer, standing or not (the G1 stands by then in every
+   * fall measured). With a keyframe (`key`, default the first) its controls ease in
+   * on the actuators over the first 60 percent and `height` defaults to its root height; pass
+   * `key: false` to leave the actuators to a controller (a policy on motors). Stops a motion or a move.
+   */
+  getUp(o: { key?: string | number | false; height?: number; seconds?: number } = {}): void {
+    const { model, data } = this;
+    let j = -1;
+    for (let k = 0; k < model.njnt; k++) if (model.jnt_type[k] === FREE) (j = k), (k = model.njnt);
+    if (j < 0) throw new HumanoidError("getting up needs a robot on a free joint.");
+    const k = o.key === false ? -1 : typeof o.key === "string" ? this.keyframes.indexOf(o.key) : (o.key ?? (model.nkey > 0 ? 0 : -1));
+    if (typeof o.key === "string" && k < 0) throw new HumanoidError(`the model has no keyframe ${o.key}; it has ${this.keyframes.join(", ") || "none"}.`);
+    const qadr = model.jnt_qposadr[j]!;
+    const height = o.height ?? (k >= 0 ? model.key_qpos[k * model.nq + qadr + 2]! : NaN);
+    if (!Number.isFinite(height)) throw new HumanoidError("getting up needs a height: pass one, or a keyframe to read it from.");
+    const seconds = Math.max(0.5, o.seconds ?? 2.5);
+    this.motion = null;
+    if (k >= 0) this.moveTo(this.targetsOf(k), seconds * 0.6);
+    // the robot's own mass: the root body and everything below it, not props in the scene
+    const root = model.jnt_bodyid[j]!;
+    let mass = 0;
+    for (let b = 1; b < model.nbody; b++) {
+      let a = b;
+      while (a > 0 && a !== root) a = model.body_parentid[a]!;
+      if (a === root) mass += model.body_mass[b]!;
+    }
+    // a rod of the standing height turned about its end, as a fallen body pivots on the floor
+    const inertia = (mass * height * height) / 3;
+    this.assist = { t0: data.time, dur: seconds, height, mass, inertia, body: model.jnt_bodyid[j]!, dof: model.jnt_dofadr[j]!, qadr };
+  }
+
+  /** True while {@link getUp} still holds the robot. */
+  get gettingUp(): boolean {
+    return this.assist !== null;
+  }
+
+  private beforeStep(): void {
+    this.applyRamp();
+    const m = this.motion;
+    if (m) {
+      const v = m.play(this.data.time - m.t0);
+      m.idx.forEach((i, k) => (this.data.ctrl[i] = v[k]!));
+    }
+    const a = this.assist;
+    if (!a) return;
+    const { data } = this;
+    const u = (data.time - a.t0) / a.dur;
+    if (u >= 1) return this.endAssist();
+    const p = a.qadr, d = a.dof, q: Q = [data.qpos[p + 3]!, data.qpos[p + 4]!, data.qpos[p + 5]!, data.qpos[p + 6]!];
+    // a free joint's angular velocity is in the body's frame; the hand works in the world's
+    const w = qrotate(q, [data.qvel[d + 3]!, data.qvel[d + 4]!, data.qvel[d + 5]!]);
+    const strength = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    const { force, torque } = assistWrench(
+      { pos: [data.qpos[p]!, data.qpos[p + 1]!, data.qpos[p + 2]!], quat: q, vel: [data.qvel[d]!, data.qvel[d + 1]!, data.qvel[d + 2]!], angVel: w },
+      { height: a.height, mass: a.mass, inertia: a.inertia, strength },
+    );
+    data.xfrc_applied.set([...force, ...torque], a.body * 6);
+  }
+
+  private endAssist(): void {
+    if (this.assist && !this.gone) this.data.xfrc_applied.fill(0, this.assist.body * 6, this.assist.body * 6 + 6);
+    this.assist = null;
   }
 
   /** Recomputes positions and poses from qpos without stepping time: call it after writing qpos by hand. */
@@ -220,6 +322,8 @@ export class Humanoid {
   /** Frees the model and its data. */
   dispose(): void {
     if (this.gone) return;
+    this.assist = null;
+    this.motion = null;
     this.gone = true;
     this.data.delete();
     this.model.delete();
