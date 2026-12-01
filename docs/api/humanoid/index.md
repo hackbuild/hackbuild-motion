@@ -1,0 +1,695 @@
+# index
+
+## Classes
+
+### Humanoid
+
+A robot running in MuJoCo.
+
+#### Properties
+
+| Property | Modifier | Type | Description |
+| ------ | ------ | ------ | ------ |
+| <a id="property-actuated"></a> `actuated` | `readonly` | `string`[] | The joint each actuator drives, in actuator order: `targets[i]` is that joint's target for a position actuator. |
+| <a id="property-bodies"></a> `bodies` | `readonly` | `string`[] | - |
+| <a id="property-data"></a> `data` | `readonly` | [`MjData`](#mjdata) | - |
+| <a id="property-joints"></a> `joints` | `readonly` | `string`[] | Joint names in model order (a free joint included). |
+| <a id="property-keyframes"></a> `keyframes` | `readonly` | `string`[] | - |
+| <a id="property-missing"></a> `missing` | `readonly` | `string`[] | Files the model named that did not arrive. |
+| <a id="property-model"></a> `model` | `readonly` | [`MjModel`](#mjmodel) | - |
+| <a id="property-timestep"></a> `timestep` | `readonly` | `number` | The model's timestep, seconds. |
+
+#### Accessors
+
+##### moving
+
+###### Get Signature
+
+```ts
+get moving(): boolean;
+```
+
+True while a [moveTo](#moveto) is still easing.
+
+###### Returns
+
+`boolean`
+
+##### rootBody
+
+###### Get Signature
+
+```ts
+get rootBody(): string | null;
+```
+
+The body carried by the first free joint (a robot's pelvis), or null when the robot is fixed to the world.
+
+###### Returns
+
+`string` \| `null`
+
+##### targets
+
+###### Get Signature
+
+```ts
+get targets(): Float64Array;
+```
+
+The actuators' controls: targets in radians for position actuators, a view on the model's data.
+
+###### Returns
+
+`Float64Array`
+
+##### time
+
+###### Get Signature
+
+```ts
+get time(): number;
+```
+
+Seconds simulated so far.
+
+###### Returns
+
+`number`
+
+#### Methods
+
+##### dispose()
+
+```ts
+dispose(): void;
+```
+
+Frees the model and its data.
+
+###### Returns
+
+`void`
+
+##### hold()
+
+```ts
+hold(): void;
+```
+
+Each actuated joint's target set to where the joint is now: the body holds its pose.
+
+###### Returns
+
+`void`
+
+##### joint()
+
+```ts
+joint(name): 
+  | {
+  dq: number;
+  q: number;
+}
+  | null;
+```
+
+A hinge or slide joint's position and velocity, or null for a name the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `name` | `string` |
+
+###### Returns
+
+  \| \{
+  `dq`: `number`;
+  `q`: `number`;
+\}
+  \| `null`
+
+##### moveTo()
+
+```ts
+moveTo(targets, seconds?): void;
+```
+
+Eases the targets named (by actuated joint, or an array in actuator order) from where they are to
+the new values over `seconds` of simulated time, on a smoothstep; others keep theirs. A sudden
+jump in targets can topple a robot that a ramp of half a second leaves standing (measured on the G1).
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `targets` | `Record`\<`string`, `number`\> \| `ArrayLike`\<`number`\> | `undefined` |
+| `seconds?` | `number` | `0.5` |
+
+###### Returns
+
+`void`
+
+##### pose()
+
+```ts
+pose(body): Pose | null;
+```
+
+A body's world pose, or null for a name the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `body` | `string` \| `number` |
+
+###### Returns
+
+[`Pose`](#pose-1) \| `null`
+
+##### push()
+
+```ts
+push(
+   vx, 
+   vy, 
+   vz?
+): boolean;
+```
+
+A shove: adds a velocity in m/s, in MuJoCo's world frame, to the body on the first free joint. False when there is none.
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `vx` | `number` | `undefined` |
+| `vy` | `number` | `undefined` |
+| `vz?` | `number` | `0` |
+
+###### Returns
+
+`boolean`
+
+##### reset()
+
+```ts
+reset(key?): void;
+```
+
+Back to a keyframe by name or index (its controls too), or to the model's rest state.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `key?` | `string` \| `number` |
+
+###### Returns
+
+`void`
+
+##### step()
+
+```ts
+step(seconds, max?): number;
+```
+
+Advances by `seconds` in steps of the model's timestep, carrying the remainder; at most `max` seconds a call (default 0.1). Returns the steps run.
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `seconds` | `number` | `undefined` |
+| `max?` | `number` | `0.1` |
+
+###### Returns
+
+`number`
+
+##### open()
+
+```ts
+static open(mj, files): Humanoid;
+```
+
+Compiles a robot from its files; a model MuJoCo cannot compile is an error with MuJoCo's reason.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `mj` | [`Mujoco`](#mujoco) |
+| `files` | `Pick`\<[`ModelFiles`](#modelfiles), `"xml"` \| `"assets"`\> & `object` |
+
+###### Returns
+
+[`Humanoid`](#humanoid)
+
+***
+
+### HumanoidError
+
+A model or runtime this library cannot open, with the reason in words a page can show.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new HumanoidError(message): HumanoidError;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `message` | `string` |
+
+###### Returns
+
+[`HumanoidError`](#humanoiderror)
+
+###### Overrides
+
+`Error.constructor`
+
+## Interfaces
+
+### MjData
+
+A model's state; the arrays are views on the wasm heap, live after each step.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-ctrl"></a> `ctrl` | `Float64Array` |
+| <a id="property-geom_xmat"></a> `geom_xmat` | `Float64Array` |
+| <a id="property-geom_xpos"></a> `geom_xpos` | `Float64Array` |
+| <a id="property-qpos"></a> `qpos` | `Float64Array` |
+| <a id="property-qvel"></a> `qvel` | `Float64Array` |
+| <a id="property-time"></a> `time` | `number` |
+| <a id="property-xpos"></a> `xpos` | `Float64Array` |
+| <a id="property-xquat"></a> `xquat` | `Float64Array` |
+
+#### Methods
+
+##### delete()
+
+```ts
+delete(): void;
+```
+
+###### Returns
+
+`void`
+
+***
+
+### MjModel
+
+A compiled model: sizes, options and the arrays this library reads.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-actuator_trnid"></a> `actuator_trnid` | `Int32Array` |
+| <a id="property-geom_dataid"></a> `geom_dataid` | `Int32Array` |
+| <a id="property-geom_group"></a> `geom_group` | `Int32Array` |
+| <a id="property-geom_rgba"></a> `geom_rgba` | `Float32Array` |
+| <a id="property-geom_size"></a> `geom_size` | `Float64Array` |
+| <a id="property-geom_type"></a> `geom_type` | `Int32Array` |
+| <a id="property-jnt_bodyid"></a> `jnt_bodyid` | `Int32Array` |
+| <a id="property-jnt_dofadr"></a> `jnt_dofadr` | `Int32Array` |
+| <a id="property-jnt_qposadr"></a> `jnt_qposadr` | `Int32Array` |
+| <a id="property-jnt_type"></a> `jnt_type` | `Int32Array` |
+| <a id="property-mesh_face"></a> `mesh_face` | `Int32Array` |
+| <a id="property-mesh_faceadr"></a> `mesh_faceadr` | `Int32Array` |
+| <a id="property-mesh_facenum"></a> `mesh_facenum` | `Int32Array` |
+| <a id="property-mesh_vert"></a> `mesh_vert` | `Float32Array` |
+| <a id="property-mesh_vertadr"></a> `mesh_vertadr` | `Int32Array` |
+| <a id="property-mesh_vertnum"></a> `mesh_vertnum` | `Int32Array` |
+| <a id="property-nbody"></a> `nbody` | `number` |
+| <a id="property-ngeom"></a> `ngeom` | `number` |
+| <a id="property-njnt"></a> `njnt` | `number` |
+| <a id="property-nkey"></a> `nkey` | `number` |
+| <a id="property-nmesh"></a> `nmesh` | `number` |
+| <a id="property-nq"></a> `nq` | `number` |
+| <a id="property-nu"></a> `nu` | `number` |
+| <a id="property-nv"></a> `nv` | `number` |
+| <a id="property-opt"></a> `opt` | `object` |
+| `opt.timestep` | `number` |
+
+#### Methods
+
+##### delete()
+
+```ts
+delete(): void;
+```
+
+###### Returns
+
+`void`
+
+***
+
+### MjVFS
+
+MuJoCo's virtual file system, for the files a model names.
+
+#### Methods
+
+##### addBuffer()
+
+```ts
+addBuffer(name, bytes): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `name` | `string` |
+| `bytes` | `Uint8Array` |
+
+###### Returns
+
+`void`
+
+##### delete()
+
+```ts
+delete(): void;
+```
+
+###### Returns
+
+`void`
+
+***
+
+### ModelFiles
+
+A robot's main MJCF and the files it names.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-assets"></a> `assets` | `Map`\<`string`, `Uint8Array`\<`ArrayBufferLike`\>\> | Every other file by the path MuJoCo asks for. |
+| <a id="property-missing-1"></a> `missing` | `string`[] | Paths the MJCF names that did not arrive. |
+| <a id="property-xml"></a> `xml` | `string` | The main MJCF's text. |
+
+***
+
+### Mujoco
+
+The MuJoCo module: the classes and functions this library calls.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-mjdata"></a> `MjData` | new (`model`) => [`MjData`](#mjdata) |
+| <a id="property-mjmodel"></a> `MjModel` | `object` |
+| `MjModel.from_xml_string` | (`xml`, `vfs?`) => [`MjModel`](#mjmodel) |
+| <a id="property-mjtobj"></a> `mjtObj` | `Record`\<`string`, \{ `value`: `number`; \}\> |
+| <a id="property-mjvfs"></a> `MjVFS` | new () => [`MjVFS`](#mjvfs) |
+
+#### Methods
+
+##### mj\_forward()
+
+```ts
+mj_forward(model, data): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | [`MjModel`](#mjmodel) |
+| `data` | [`MjData`](#mjdata) |
+
+###### Returns
+
+`void`
+
+##### mj\_id2name()
+
+```ts
+mj_id2name(
+   model, 
+   type, 
+   id
+): string;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | [`MjModel`](#mjmodel) |
+| `type` | `number` |
+| `id` | `number` |
+
+###### Returns
+
+`string`
+
+##### mj\_resetData()
+
+```ts
+mj_resetData(model, data): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | [`MjModel`](#mjmodel) |
+| `data` | [`MjData`](#mjdata) |
+
+###### Returns
+
+`void`
+
+##### mj\_resetDataKeyframe()
+
+```ts
+mj_resetDataKeyframe(
+   model, 
+   data, 
+   key
+): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | [`MjModel`](#mjmodel) |
+| `data` | [`MjData`](#mjdata) |
+| `key` | `number` |
+
+###### Returns
+
+`void`
+
+##### mj\_step()
+
+```ts
+mj_step(model, data): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | [`MjModel`](#mjmodel) |
+| `data` | [`MjData`](#mjdata) |
+
+###### Returns
+
+`void`
+
+***
+
+### MujocoOptions
+
+Options for [loadMujoco](#loadmujoco).
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-factory"></a> `factory?` | (`options?`) => `Promise`\<`unknown`\> | The default export of `@mujoco/mujoco`, when a bundler imports it. |
+| <a id="property-onlicence"></a> `onLicence?` | (`line`) => `void` | Called once with [MUJOCO\_LICENCE](#mujoco_licence) when MuJoCo loads. |
+| <a id="property-url"></a> `url?` | `string` | Where mujoco.js lives when no factory is given. Default [MUJOCO\_URL](#mujoco_url). |
+| <a id="property-wasm"></a> `wasm?` | `string` \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> | The wasm as bytes or a URL. Default mujoco.wasm beside mujoco.js. |
+
+***
+
+### Pose
+
+A body's world pose: position x y z and quaternion w x y z, in MuJoCo's frame.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-pos"></a> `pos` | \[`number`, `number`, `number`\] |
+| <a id="property-quat"></a> `quat` | \[`number`, `number`, `number`, `number`\] |
+
+## Variables
+
+### G1
+
+```ts
+const G1: object;
+```
+
+The G1 from MuJoCo Menagerie, by URL, with its licence and download size.
+
+#### Type Declaration
+
+| Name | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| <a id="property-bytes"></a> `bytes` | `19666440` | `19_666_440` | The meshes the model uses, in bytes (vendor: GitHub's sizes). |
+| <a id="property-joints-1"></a> `joints` | readonly \[`"left_hip_pitch_joint"`, `"left_hip_roll_joint"`, `"left_hip_yaw_joint"`, `"left_knee_joint"`, `"left_ankle_pitch_joint"`, `"left_ankle_roll_joint"`, `"right_hip_pitch_joint"`, `"right_hip_roll_joint"`, `"right_hip_yaw_joint"`, `"right_knee_joint"`, `"right_ankle_pitch_joint"`, `"right_ankle_roll_joint"`, `"waist_yaw_joint"`, `"waist_roll_joint"`, `"waist_pitch_joint"`, `"left_shoulder_pitch_joint"`, `"left_shoulder_roll_joint"`, `"left_shoulder_yaw_joint"`, `"left_elbow_joint"`, `"left_wrist_roll_joint"`, `"left_wrist_pitch_joint"`, `"left_wrist_yaw_joint"`, `"right_shoulder_pitch_joint"`, `"right_shoulder_roll_joint"`, `"right_shoulder_yaw_joint"`, `"right_elbow_joint"`, `"right_wrist_roll_joint"`, `"right_wrist_pitch_joint"`, `"right_wrist_yaw_joint"`\] | - | The 29 actuated joints in the model's order: legs, waist, arms. |
+| <a id="property-keyframe"></a> `keyframe` | `"stand"` | `"stand"` | - |
+| <a id="property-licence"></a> `licence` | `"unitree g1 model and meshes from mujoco menagerie, bsd-3-clause, copyright unitree robotics. they load at run time and are not part of this library."` | `"unitree g1 model and meshes from mujoco menagerie, bsd-3-clause, copyright unitree robotics. they load at run time and are not part of this library."` | - |
+| <a id="property-name"></a> `name` | `"unitree g1, 29 joints"` | `"unitree g1, 29 joints"` | - |
+| <a id="property-url-1"></a> `url` | `"https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/98a70c569c4c1b6da467a20012f766ee1f8dc521/unitree_g1/scene.xml"` | `"https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/98a70c569c4c1b6da467a20012f766ee1f8dc521/unitree_g1/scene.xml"` | The scene (floor and light) that includes the robot, at menagerie commit 98a70c5. |
+
+***
+
+### MUJOCO\_LICENCE
+
+```ts
+const MUJOCO_LICENCE: "mujoco by google deepmind, under the apache license 2.0 (https://github.com/google-deepmind/mujoco). it loads at run time and is not part of this library." = "mujoco by google deepmind, under the apache license 2.0 (https://github.com/google-deepmind/mujoco). it loads at run time and is not part of this library.";
+```
+
+The line a page shows the first time MuJoCo loads.
+
+***
+
+### MUJOCO\_URL
+
+```ts
+const MUJOCO_URL: "https://cdn.jsdelivr.net/npm/@mujoco/mujoco@4.0.1/mujoco.js";
+```
+
+Where MuJoCo loads from when no factory is given.
+
+***
+
+### MUJOCO\_VERSION
+
+```ts
+const MUJOCO_VERSION: "4.0.1" = "4.0.1";
+```
+
+The @mujoco/mujoco version the default URL pins.
+
+## Functions
+
+### fetchModel()
+
+```ts
+function fetchModel(url, o?): Promise<ModelFiles>;
+```
+
+A robot from the URL of its main MJCF; every file it names is fetched beside it.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `url` | `string` |
+| `o?` | \{ `fetch?`: (`input`, `init?`) => `Promise`\<`Response`\>; `onFile?`: (`path`, `done`, `of`) => `void`; \} |
+| `o.fetch?` | (`input`, `init?`) => `Promise`\<`Response`\> |
+| `o.onFile?` | (`path`, `done`, `of`) => `void` |
+
+#### Returns
+
+`Promise`\<[`ModelFiles`](#modelfiles)\>
+
+***
+
+### filesFrom()
+
+```ts
+function filesFrom(list): Promise<ModelFiles>;
+```
+
+A robot from dropped files (a folder keeps its paths): the main MJCF is the one with a worldbody that no other file includes.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `list` | `Iterable`\<`File`\> |
+
+#### Returns
+
+`Promise`\<[`ModelFiles`](#modelfiles)\>
+
+***
+
+### loadMujoco()
+
+```ts
+function loadMujoco(o?): Promise<Mujoco>;
+```
+
+Loads MuJoCo once per factory or URL and resolves to the module.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `o?` | [`MujocoOptions`](#mujocooptions) |
+
+#### Returns
+
+`Promise`\<[`Mujoco`](#mujoco)\>
+
+***
+
+### referencedFiles()
+
+```ts
+function referencedFiles(xml, dirs?): object;
+```
+
+The files one MJCF names, split into includes and the rest, joined onto its compiler's directories.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `xml` | `string` |
+| `dirs?` | \{ `assetdir?`: `string`; `meshdir?`: `string`; `texturedir?`: `string`; \} |
+| `dirs.assetdir?` | `string` |
+| `dirs.meshdir?` | `string` |
+| `dirs.texturedir?` | `string` |
+
+#### Returns
+
+`object`
+
+| Name | Type |
+| ------ | ------ |
+| `files` | `string`[] |
+| `includes` | `string`[] |

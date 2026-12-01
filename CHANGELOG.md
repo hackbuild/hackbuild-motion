@@ -4,6 +4,16 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Physics humanoid, 2026-11-30
+
+- humanoid 0.1.0, new: MuJoCo (Google DeepMind's single threaded
+  WebAssembly build, loaded at run time, never bundled) runs a robot from
+  its MJCF files read from a URL or a dropped folder; joint targets go to
+  its position actuators, keyframes reset it, a push shoves it, body poses
+  come out, and a three.js view draws it. The Unitree G1 from MuJoCo
+  Menagerie is named as a ready robot, its files loaded from GitHub; it
+  stands on its keyframe at 0.792 m (measured). No policy runs yet.
+
 ### Live2D physics, 2026-11-30
 
 - live2d 0.3.0: `.physics3.json` runs (`Physics`, on by default,

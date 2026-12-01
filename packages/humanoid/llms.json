@@ -1,0 +1,10 @@
+{
+  "mistakes": [
+    "Do not bundle @mujoco/mujoco or copy mujoco.wasm into the package build; pass its factory from your bundler or let `loadMujoco` load it from its URL.",
+    "Do not use the `/mt` MuJoCo build; it needs SharedArrayBuffer and cross-origin isolation. This package uses the single threaded one.",
+    "Do not commit the G1's meshes or any robot's files to an app; load them from `G1.url` or from a drop, and show the robot's licence.",
+    "Call `dispose()` on a Humanoid you are done with; MuJoCo's model and data live on the wasm heap and are not garbage collected.",
+    "Read poses after `step()`; they are MuJoCo's frame (z up), and the three.js view turns them to y up for you.",
+    "Write targets in the actuators' order (`actuated`), not the model's joint order; for the G1 they are the same 29 joints in `G1.joints`."
+  ]
+}

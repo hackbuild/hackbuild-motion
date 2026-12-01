@@ -1,6 +1,6 @@
 # hackbuild-motion
 
-Rigs, retargeting, IK, procedural and neural motion, avatars and lip sync for 3D characters on the web. Rust cores compiled to wasm, TypeScript bindings for three.js.
+Rigs, retargeting, IK, procedural and neural motion, avatars, Live2D, a physics humanoid and lip sync for characters on the web. Rust cores compiled to wasm, TypeScript bindings for three.js.
 
 Live examples: <https://hackbuild.github.io/hackbuild-motion/>
 
@@ -22,6 +22,9 @@ Published to npm under @hackbuild. Each package's README has its quick start; th
 | [`@hackbuild/avatar-host`](packages/avatar-host) | | a character on a three.js stage in any container: ticketed loads, follow camera, the presence frame order, a loop that pauses when hidden, the `hb-avatar-host` element |
 | [`@hackbuild/environment`](packages/environment) | | lit scenes around a character: layouts as data, kit sets merged by material, HDRI or room light, key light shadow |
 | [`@hackbuild/lipsync`](packages/lipsync) | | viseme driver from speech timing events or audio level |
+| [`@hackbuild/live2d`](packages/live2d) | | Live2D Cubism 3+ models on a WebGL renderer written here: motions, expressions, physics, blink, breath, look and mouth; Live2D's Cubism Core loads from Live2D at run time |
+| [`@hackbuild/humanoid`](packages/humanoid) | | a physics humanoid: MuJoCo (loaded at run time) runs a robot from its MJCF, joint targets on its position actuators, a three.js view; the Unitree G1 from MuJoCo Menagerie |
+| [`@hackbuild/motion-views`](packages/motion-views) | | CharacterStage, AvatarDrop and ClipStrip on hackbuild-ui, as Vue components and custom elements |
 | [`@hackbuild/bake`](packages/bake) | `hackbuild-bake` | GLB optimize, clip packs, assets.lock.json; CLI and wasm |
 
 Examples: https://hackbuild.github.io/hackbuild-motion/ (one page per

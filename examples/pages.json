@@ -1,6 +1,6 @@
 {
   "repo": "hackbuild-motion",
-  "intro": "eleven demo pages and a page per package over the 14 packages. the rigs are built in code; any model, clip or weight file comes from a url you give or a file you drop, and its licence is shown when it loads.",
+  "intro": "thirteen demo pages and a page per package over the 16 packages. the rigs are built in code; any model, clip or weight file comes from a url you give or a file you drop, and its licence is shown when it loads.",
   "footer": "code mit. pages built from github.com/hackbuild/hackbuild-motion. no weights or model files are hosted here.",
   "source": "https://github.com/hackbuild/hackbuild-motion",
   "suite": {
@@ -60,6 +60,11 @@
       "what": "a live2d cubism model you drop or link: its expressions, motions, framing and mouth, and it turns toward the pointer. no model ships with the page.",
       "stage": true,
       "timeoutS": 60
+    },
+    {
+      "name": "humanoid",
+      "what": "a physics humanoid: mujoco runs the unitree g1 in the page; it stands, crouches, raises an arm and takes a shove on its position actuators. nothing downloads until you press load.",
+      "timeoutS": 120
     },
     {
       "name": "character-stage",
