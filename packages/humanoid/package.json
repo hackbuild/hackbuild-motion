@@ -1,6 +1,6 @@
 {
   "name": "@hackbuild/humanoid",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A physics humanoid in the page: MuJoCo (Google DeepMind's WebAssembly build, loaded at run time and never bundled) runs a robot from its MJCF files, holds joint targets with its position actuators, and gives the body's pose to a three.js view. Starts with the Unitree G1, and runs NVIDIA's GEAR-SONIC policy on it so it balances (weights and onnxruntime-web loaded at run time). A humanoid body (a VRM or GLB person) can follow it.",
   "type": "module",
   "license": "MIT",

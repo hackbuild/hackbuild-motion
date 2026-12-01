@@ -2883,7 +2883,7 @@ class Humanoid {
   forward(): void;
   hold(): void;
   joint(name: string): { dq: number; q: number } | null;
-  moveTo(targets: ArrayLike<number> | Record<string, number>, seconds?: number): void;
+  moveTo(targets: Record<string, number> | ArrayLike<number>, seconds?: number): void;
   pose(body: string | number): Pose | null;
   push(vx: number, vy: number, vz?: number): boolean;
   reset(key?: string | number): void;
@@ -3080,6 +3080,12 @@ function intoBody(q: Q, v: [number, number, number]): [number, number, number]
 Rotates world vector v into the frame of quaternion q (w x y z): R(q) transposed times v.
 
 ```ts
+type Motion = (t: number) => number[]
+```
+
+Absolute joint angles in the model's joint order (`G1.joints`) at `t` seconds since the motion started.
+
+```ts
 interface Ort {
   env: { wasm: { numThreads?: number; wasmPaths?: string } };
   InferenceSession: { create(model: Uint8Array, options?: Record<string, unknown>): Promise<OrtSession> };
@@ -3103,6 +3109,21 @@ interface OrtSession {
 ```
 
 An onnxruntime session.
+
+```ts
+interface ReferenceFrame {
+  dq: number[];
+  q: number[];
+}
+```
+
+Frames the encoder reads, policy order: angles and velocities.
+
+```ts
+function referenceFrames(motion: Motion, t: number, step?: number, count?: number): ReferenceFrame[]
+```
+
+The encoder's ten reference frames for a motion at time `t`: angles at t, t + step, and so on, with velocities by central difference (one sided at 0), both in policy order.
 
 ```ts
 class Sonic {
@@ -3132,11 +3153,15 @@ The deployment's joint tables, each in the model's joint order (`G1.joints`).
 class SonicDriver {
   constructor(sonic: Sonic, sim: Humanoid);
   inferenceMs: number;
-  reference: number[];
   readonly sim: Humanoid;
+  readonly motionTime: number;
+  readonly playing: boolean;
+  reference: number[];
   advance(seconds: number): Promise<number>;
+  play(motion: Motion): void;
   reset(): void;
   state(): SonicState;
+  stop(): void;
   tick(): Promise<void>;
 }
 ```
@@ -3180,10 +3205,41 @@ interface SonicState {
 One control tick of robot state, in the policy's order.
 
 ```ts
+function squat(o?: SquatOptions): Motion
+```
+
+Squats from the standing angles to the crouch and back, again and again.
+
+```ts
+interface SquatOptions {
+  depth?: number;
+  period?: number;
+}
+```
+
+Options for squat.
+
+```ts
 function toPolicyOrder(v: ArrayLike<number>): number[]
 ```
 
 A model order array (29) in the policy's order.
+
+```ts
+function wave(o?: WaveOptions): Motion
+```
+
+Raises one arm out to the side with the forearm up over 0.8 s, then waves it by the elbow.
+
+```ts
+interface WaveOptions {
+  hz?: number;
+  side?: "left" | "right";
+  swing?: number;
+}
+```
+
+Options for wave.
 
 ### @hackbuild/humanoid/three
 

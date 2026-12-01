@@ -18,159 +18,15 @@
 import { G1 } from "./g1.js";
 import { HumanoidError } from "./runtime.js";
 import type { Humanoid } from "./sim.js";
-
-/** The policy files and their terms. */
-export const SONIC = {
-  name: "gear-sonic, the default g1 controller",
-  /** Hugging Face revision the URLs pin. */
-  revision: "6733128a3d8a523b1418b06bca3cdf61c8b0987f",
-  encoder: "https://huggingface.co/nvidia/GEAR-SONIC/resolve/6733128a3d8a523b1418b06bca3cdf61c8b0987f/model_encoder.onnx",
-  decoder: "https://huggingface.co/nvidia/GEAR-SONIC/resolve/6733128a3d8a523b1418b06bca3cdf61c8b0987f/model_decoder.onnx",
-  /** Encoder and decoder together, in bytes (vendor: Hugging Face's sizes). */
-  bytes: 50_100_513 + 40_900_688,
-  hz: 50,
-  licence: "gear-sonic weights by nvidia. licensed by nvidia corporation under the nvidia open model license (https://huggingface.co/nvidia/GEAR-SONIC/blob/main/LICENSE). they load at run time and are not part of this library.",
-} as const;
-
-/** The G1 model the policy was deployed on: motor actuators, its own joint damping, armature and friction. */
-export const G1_SONIC = {
-  name: "unitree g1, 29 joints, the gear-sonic deploy model",
-  /** The scene, at GR00T-WholeBodyControl commit 2a5e6a1; it includes the robot file beside it. */
-  url: "https://raw.githubusercontent.com/NVlabs/GR00T-WholeBodyControl/2a5e6a1b55d9d0205a96e757b86007ec020cf589/gear_sonic_deploy/g1/scene_29dof.xml",
-  /** The meshes are in Git LFS; pass this as `assetBase` to `fetchModel`. */
-  assetBase: "https://media.githubusercontent.com/media/NVlabs/GR00T-WholeBodyControl/2a5e6a1b55d9d0205a96e757b86007ec020cf589/gear_sonic_deploy/g1/",
-  licence: "g1 deploy model from nvidia's gr00t-wholebodycontrol (apache-2.0), meshes copyright unitree robotics (bsd-3-clause). they load at run time and are not part of this library.",
-} as const;
-
-// motor constants of the deployment parameters: armature (kg m2), effort limit (N m)
-const MOTORS = { m22: [0.025101925, 139], m14: [0.01017752, 88], m5020: [0.003609725, 25], m4010: [0.00425, 5] } as const;
-type Motor = keyof typeof MOTORS;
-// each joint's motor, in the model's order (G1.joints)
-const MOTOR_OF: Motor[] = [
-  "m22", "m22", "m14", "m22", "m5020", "m5020", "m22", "m22", "m14", "m22", "m5020", "m5020",
-  "m14", "m5020", "m5020",
-  "m5020", "m5020", "m5020", "m5020", "m5020", "m4010", "m4010",
-  "m5020", "m5020", "m5020", "m5020", "m5020", "m4010", "m4010",
-];
-// ankles and waist roll and pitch run at twice their motor's gains
-const DOUBLED = new Set([4, 5, 10, 11, 13, 14]);
-const OMEGA = 10 * 2 * Math.PI;
-const ZETA = 2;
-
-/** The deployment's joint tables, each in the model's joint order (`G1.joints`). */
-export const SONIC_JOINTS = {
-  /** Standing angles, radians. */
-  defaults: [-0.312, 0, 0, 0.669, -0.363, 0, -0.312, 0, 0, 0.669, -0.363, 0, 0, 0, 0, 0.2, 0.2, 0, 0.6, 0, 0, 0, 0.2, -0.2, 0, 0.6, 0, 0, 0],
-  /** Position gain, N m per rad: armature times (10 Hz in rad/s) squared (computed). */
-  kp: MOTOR_OF.map((m, j) => MOTORS[m][0] * OMEGA * OMEGA * (DOUBLED.has(j) ? 2 : 1)),
-  /** Velocity gain, N m s per rad: 2 times damping ratio 2 times armature times omega (computed). */
-  kd: MOTOR_OF.map((m, j) => 2 * ZETA * MOTORS[m][0] * OMEGA * (DOUBLED.has(j) ? 2 : 1)),
-  /** Torque limit, N m. */
-  effort: MOTOR_OF.map((m) => MOTORS[m][1]),
-  /** Radians per unit of action: 0.25 times effort over stiffness (computed). */
-  scale: MOTOR_OF.map((m) => (0.25 * MOTORS[m][1]) / (MOTORS[m][0] * OMEGA * OMEGA)),
-  /** The policy's (IsaacLab) index of each joint. */
-  policyIndex: [0, 3, 6, 9, 13, 17, 1, 4, 7, 10, 14, 18, 2, 5, 8, 11, 15, 19, 21, 23, 25, 27, 12, 16, 20, 22, 24, 26, 28],
-};
-
-/** A model order array (29) in the policy's order. */
-export function toPolicyOrder(v: ArrayLike<number>): number[] {
-  const out = new Array<number>(29).fill(0);
-  for (let j = 0; j < 29; j++) out[SONIC_JOINTS.policyIndex[j]!] = v[j]!;
-  return out;
-}
+import { SonicHistory, anchorSix, encoderInput, intoBody, type SonicState } from "./sonic-obs.js";
+import { referenceFrames, type Motion } from "./sonic-motion.js";
+import { SONIC, SONIC_JOINTS, toPolicyOrder } from "./sonic-tables.js";
 
 type Q = [number, number, number, number];
 
-/** Rotates world vector v into the frame of quaternion q (w x y z): R(q) transposed times v. */
-export function intoBody(q: Q, v: [number, number, number]): [number, number, number] {
-  const [w, x, y, z] = q;
-  const r = [
-    [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
-    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
-    [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
-  ];
-  return [0, 1, 2].map((i) => r[0]![i]! * v[0] + r[1]![i]! * v[1] + r[2]![i]! * v[2]) as [number, number, number];
-}
-
-/**
- * The anchor observation for an upright reference: the base's tilt with its heading removed (heading is
- * the normalized (w, 0, 0, z) of the quaternion), as the first two columns of the rotation from base to
- * reference, read row by row.
- */
-export function anchorSix(base: Q): number[] {
-  const [w, x, y, z] = base;
-  const n = Math.max(Math.hypot(w, z), 1e-9);
-  const hw = w / n, hz = z / n;
-  // base without heading: conj(h) * q; the relative rotation is its conjugate
-  const rw = hw * w + hz * z, rx = -(hw * x + hz * y), ry = -(hw * y - hz * x), rz = -(hw * z - hz * w);
-  const r00 = 1 - 2 * (ry * ry + rz * rz), r01 = 2 * (rx * ry - rw * rz);
-  const r10 = 2 * (rx * ry + rw * rz), r11 = 1 - 2 * (rx * rx + rz * rz);
-  const r20 = 2 * (rx * rz - rw * ry), r21 = 2 * (ry * rz + rw * rx);
-  return [r00, r01, r10, r11, r20, r21];
-}
-
-/**
- * The encoder's 1762 inputs in its g1 mode: mode 0, then ten reference frames 0.1 s apart of joint
- * angles (absolute, policy order) and velocities, then ten anchor observations; the other modes' parts
- * stay zero. `ref` holds 10 frames, or 1 repeated.
- */
-export function encoderInput(ref: { q: ArrayLike<number>; dq?: ArrayLike<number> }[], anchor: number[]): Float32Array {
-  const e = new Float32Array(1762);
-  const frame = (f: number) => ref[Math.min(f, ref.length - 1)]!;
-  let o = 4; // mode id 0, three zeros
-  for (let f = 0; f < 10; f++) for (let k = 0; k < 29; k++) e[o++] = frame(f).q[k]!;
-  for (let f = 0; f < 10; f++) for (let k = 0; k < 29; k++) e[o++] = frame(f).dq?.[k] ?? 0;
-  o += 10 + 1 + 6; // root height windows and the single anchor belong to other modes
-  for (let f = 0; f < 10; f++) for (let k = 0; k < 6; k++) e[o++] = anchor[k]!;
-  return e;
-}
-
-/** One control tick of robot state, in the policy's order. */
-export interface SonicState {
-  angularVelocity: number[];
-  /** Joint angles minus the default angles. */
-  q: number[];
-  dq: number[];
-  gravity: number[];
-}
-
-/** Ten ticks of state and actions, oldest first, laid out as the decoder reads them. */
-export class SonicHistory {
-  private av: number[][] = [];
-  private q: number[][] = [];
-  private dq: number[][] = [];
-  private act: number[][] = [];
-  private g: number[][] = [];
-
-  /** Fills all ten ticks with one state and zero actions. */
-  prime(s: SonicState): void {
-    for (const k of ["av", "q", "dq", "act", "g"] as const) this[k] = [];
-    for (let i = 0; i < 10; i++) this.add(s, new Array(29).fill(0));
-  }
-
-  /** Adds a tick's state, with the actions the last tick produced. */
-  add(s: SonicState, lastAction: ArrayLike<number>): void {
-    const keep = (a: number[][], v: number[]) => {
-      a.push(v);
-      if (a.length > 10) a.shift();
-    };
-    keep(this.av, s.angularVelocity);
-    keep(this.q, s.q);
-    keep(this.dq, s.dq);
-    keep(this.act, Array.from(lastAction));
-    keep(this.g, s.gravity);
-  }
-
-  /** The decoder's 994 inputs: the token, then each history oldest first. */
-  decoderInput(token: ArrayLike<number>): Float32Array {
-    const d = new Float32Array(994);
-    let p = 0;
-    for (let k = 0; k < 64; k++) d[p++] = token[k]!;
-    for (const h of [this.av, this.q, this.dq, this.act, this.g]) for (const tick of h) for (const v of tick) d[p++] = v;
-    return d;
-  }
-}
+export { G1_SONIC, SONIC, SONIC_JOINTS, toPolicyOrder } from "./sonic-tables.js";
+export { SonicHistory, anchorSix, encoderInput, intoBody, type SonicState } from "./sonic-obs.js";
+export { referenceFrames, squat, wave, type Motion, type ReferenceFrame, type SquatOptions, type WaveOptions } from "./sonic-motion.js";
 
 /** The parts of onnxruntime-web this library calls. */
 export interface Ort {
@@ -275,8 +131,11 @@ export class Sonic {
 
 /** Runs the policy on one robot: 50 ticks a second, the PD loop at every timestep between. */
 export class SonicDriver {
-  /** The reference pose the policy tracks, absolute angles in the model's joint order. Default the standing angles. */
-  reference: number[] = SONIC_JOINTS.defaults.slice();
+  private still: number[] = SONIC_JOINTS.defaults.slice();
+  private motion: Motion | null = null;
+  private clock = 0;
+  /** Bumped by play, so a tick that awaited inference across a restart does not move the new clock. */
+  private plays = 0;
   /** Milliseconds the last tick's inference took (measured). */
   inferenceMs = 0;
   private adr: { qpos: number; qvel: number }[];
@@ -310,10 +169,49 @@ export class SonicDriver {
     this.reset();
   }
 
-  /** The robot back at the standing angles, upright at the origin, and the history primed. */
+  /**
+   * The reference pose the policy tracks, absolute angles in the model's joint order: the standing
+   * angles by default, or where a playing motion is now. Setting it ends a motion.
+   */
+  get reference(): number[] {
+    return this.motion ? this.motion(this.clock) : this.still;
+  }
+  set reference(pose: number[]) {
+    this.motion = null;
+    this.still = pose;
+  }
+
+  /**
+   * Plays a moving reference from its start: each tick the encoder reads its next second as ten
+   * frames 0.1 s apart, with velocities. On the G1 a squat tracks within 2.8 degrees on average and a
+   * wave's elbow swings about 70 percent of its range (measured). Setting `reference` or `stop` ends it.
+   */
+  play(motion: Motion): void {
+    this.motion = motion;
+    this.clock = 0;
+    this.plays++;
+  }
+
+  /** Ends a motion, holding the pose it had reached. */
+  stop(): void {
+    if (this.motion) this.reference = this.motion(this.clock);
+  }
+
+  /** Whether a motion is playing. */
+  get playing(): boolean {
+    return this.motion !== null;
+  }
+
+  /** Seconds into the playing motion, 0 when none plays. */
+  get motionTime(): number {
+    return this.motion ? this.clock : 0;
+  }
+
+  /** The robot back at the standing angles, upright at the origin, and the history primed. A playing motion ends there, the reference back at the standing angles; a still reference is kept. */
   reset(): void {
     const { sim } = this;
     if (sim.disposed) return;
+    if (this.motion) this.reference = SONIC_JOINTS.defaults.slice();
     this.generation++;
     sim.reset();
     const d = sim.data;
@@ -346,8 +244,11 @@ export class SonicDriver {
     const t0 = performance.now();
     this.history.add(this.state(), this.last);
     const anchor = anchorSix([d.qpos[3]!, d.qpos[4]!, d.qpos[5]!, d.qpos[6]!]);
-    const a = await this.sonic.act(encoderInput([{ q: toPolicyOrder(this.reference) }], anchor), this.history);
+    const motion = this.motion, plays = this.plays;
+    const ref = motion ? referenceFrames(motion, this.clock) : [{ q: toPolicyOrder(this.still) }];
+    const a = await this.sonic.act(encoderInput(ref, anchor), this.history);
     if (gen !== this.generation || this.sim.disposed) return;
+    if (motion && this.plays === plays && this.motion === motion) this.clock += 1 / SONIC.hz;
     this.inferenceMs = performance.now() - t0;
     this.last = Float32Array.from(a);
     const pi = SONIC_JOINTS.policyIndex;

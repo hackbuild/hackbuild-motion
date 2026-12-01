@@ -109,8 +109,68 @@ new SonicDriver(sonic, sim): SonicDriver;
 | Property | Modifier | Type | Default value | Description |
 | ------ | ------ | ------ | ------ | ------ |
 | <a id="property-inferencems"></a> `inferenceMs` | `public` | `number` | `0` | Milliseconds the last tick's inference took (measured). |
-| <a id="property-reference"></a> `reference` | `public` | `number`[] | `...` | The reference pose the policy tracks, absolute angles in the model's joint order. Default the standing angles. |
 | <a id="property-sim"></a> `sim` | `readonly` | [`Humanoid`](index.md#humanoid) | `undefined` | - |
+
+#### Accessors
+
+##### motionTime
+
+###### Get Signature
+
+```ts
+get motionTime(): number;
+```
+
+Seconds into the playing motion, 0 when none plays.
+
+###### Returns
+
+`number`
+
+##### playing
+
+###### Get Signature
+
+```ts
+get playing(): boolean;
+```
+
+Whether a motion is playing.
+
+###### Returns
+
+`boolean`
+
+##### reference
+
+###### Get Signature
+
+```ts
+get reference(): number[];
+```
+
+The reference pose the policy tracks, absolute angles in the model's joint order: the standing
+angles by default, or where a playing motion is now. Setting it ends a motion.
+
+###### Returns
+
+`number`[]
+
+###### Set Signature
+
+```ts
+set reference(pose): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `pose` | `number`[] |
+
+###### Returns
+
+`void`
 
 #### Methods
 
@@ -133,13 +193,33 @@ runs adds its time to the carry and returns 0. Returns the ticks run; 0 once the
 
 `Promise`\<`number`\>
 
+##### play()
+
+```ts
+play(motion): void;
+```
+
+Plays a moving reference from its start: each tick the encoder reads its next second as ten
+frames 0.1 s apart, with velocities. On the G1 a squat tracks within 2.8 degrees on average and a
+wave's elbow swings about 70 percent of its range (measured). Setting `reference` or `stop` ends it.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `motion` | [`Motion`](#motion) |
+
+###### Returns
+
+`void`
+
 ##### reset()
 
 ```ts
 reset(): void;
 ```
 
-The robot back at the standing angles, upright at the origin, and the history primed.
+The robot back at the standing angles, upright at the origin, and the history primed. A playing motion ends there, the reference back at the standing angles; a still reference is kept.
 
 ###### Returns
 
@@ -156,6 +236,18 @@ The robot's state this tick, in the policy's order.
 ###### Returns
 
 [`SonicState`](#sonicstate)
+
+##### stop()
+
+```ts
+stop(): void;
+```
+
+Ends a motion, holding the pose it had reached.
+
+###### Returns
+
+`void`
 
 ##### tick()
 
@@ -302,6 +394,19 @@ run(feeds): Promise<Record<string, {
 
 ***
 
+### ReferenceFrame
+
+Frames the encoder reads, policy order: angles and velocities.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-dq"></a> `dq` | `number`[] |
+| <a id="property-q"></a> `q` | `number`[] |
+
+***
+
 ### SonicOptions
 
 Options for [Sonic.load](#load).
@@ -329,9 +434,56 @@ One control tick of robot state, in the policy's order.
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-angularvelocity"></a> `angularVelocity` | `number`[] | - |
-| <a id="property-dq"></a> `dq` | `number`[] | - |
+| <a id="property-dq-1"></a> `dq` | `number`[] | - |
 | <a id="property-gravity"></a> `gravity` | `number`[] | - |
-| <a id="property-q"></a> `q` | `number`[] | Joint angles minus the default angles. |
+| <a id="property-q-1"></a> `q` | `number`[] | Joint angles minus the default angles. |
+
+***
+
+### SquatOptions
+
+Options for [squat](#squat).
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-depth"></a> `depth?` | `number` | How far down, 0 to 1 of the crouch the policy holds (hips -0.7, knees 1.3, ankles -0.6 rad). Default 1. |
+| <a id="property-period"></a> `period?` | `number` | Seconds for one squat, down and up. Default 3. |
+
+***
+
+### WaveOptions
+
+Options for [wave](#wave).
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-hz"></a> `hz?` | `number` | Waves a second. Default 1. |
+| <a id="property-side"></a> `side?` | `"left"` \| `"right"` | Which arm. Default "right". |
+| <a id="property-swing"></a> `swing?` | `number` | Elbow swing either way, radians, at most 1 (inside the elbow's range). Default 0.6; the G1 under the policy swings about 70 percent of it (measured). |
+
+## Type Aliases
+
+### Motion
+
+```ts
+type Motion = (t) => number[];
+```
+
+Absolute joint angles in the model's joint order (`G1.joints`) at `t` seconds since the motion started.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `t` | `number` |
+
+#### Returns
+
+`number`[]
 
 ## Variables
 
@@ -379,7 +531,7 @@ The policy files and their terms.
 | <a id="property-bytes"></a> `bytes` | `number` | - | Encoder and decoder together, in bytes (vendor: Hugging Face's sizes). |
 | <a id="property-decoder-1"></a> `decoder` | `"https://huggingface.co/nvidia/GEAR-SONIC/resolve/6733128a3d8a523b1418b06bca3cdf61c8b0987f/model_decoder.onnx"` | `"https://huggingface.co/nvidia/GEAR-SONIC/resolve/6733128a3d8a523b1418b06bca3cdf61c8b0987f/model_decoder.onnx"` | - |
 | <a id="property-encoder-1"></a> `encoder` | `"https://huggingface.co/nvidia/GEAR-SONIC/resolve/6733128a3d8a523b1418b06bca3cdf61c8b0987f/model_encoder.onnx"` | `"https://huggingface.co/nvidia/GEAR-SONIC/resolve/6733128a3d8a523b1418b06bca3cdf61c8b0987f/model_encoder.onnx"` | - |
-| <a id="property-hz"></a> `hz` | `50` | `50` | - |
+| <a id="property-hz-1"></a> `hz` | `50` | `50` | - |
 | <a id="property-licence-1"></a> `licence` | `"gear-sonic weights by nvidia. licensed by nvidia corporation under the nvidia open model license (https://huggingface.co/nvidia/GEAR-SONIC/blob/main/LICENSE). they load at run time and are not part of this library."` | `"gear-sonic weights by nvidia. licensed by nvidia corporation under the nvidia open model license (https://huggingface.co/nvidia/GEAR-SONIC/blob/main/LICENSE). they load at run time and are not part of this library."` | - |
 | <a id="property-name-1"></a> `name` | `"gear-sonic, the default g1 controller"` | `"gear-sonic, the default g1 controller"` | - |
 | <a id="property-revision"></a> `revision` | `"6733128a3d8a523b1418b06bca3cdf61c8b0987f"` | `"6733128a3d8a523b1418b06bca3cdf61c8b0987f"` | Hugging Face revision the URLs pin. |
@@ -473,6 +625,55 @@ Rotates world vector v into the frame of quaternion q (w x y z): R(q) transposed
 
 ***
 
+### referenceFrames()
+
+```ts
+function referenceFrames(
+   motion, 
+   t, 
+   step?, 
+   count?
+): ReferenceFrame[];
+```
+
+The encoder's ten reference frames for a motion at time `t`: angles at t, t + step, and so on,
+with velocities by central difference (one sided at 0), both in policy order.
+
+#### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `motion` | [`Motion`](#motion) | `undefined` |
+| `t` | `number` | `undefined` |
+| `step?` | `number` | `0.1` |
+| `count?` | `number` | `10` |
+
+#### Returns
+
+[`ReferenceFrame`](#referenceframe)[]
+
+***
+
+### squat()
+
+```ts
+function squat(o?): Motion;
+```
+
+Squats from the standing angles to the crouch and back, again and again.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `o?` | [`SquatOptions`](#squatoptions) |
+
+#### Returns
+
+[`Motion`](#motion)
+
+***
+
 ### toPolicyOrder()
 
 ```ts
@@ -490,3 +691,25 @@ A model order array (29) in the policy's order.
 #### Returns
 
 `number`[]
+
+***
+
+### wave()
+
+```ts
+function wave(o?): Motion;
+```
+
+Raises one arm out to the side with the forearm up over 0.8 s, then waves it by the elbow.
+On the G1 a negative shoulder roll takes the right arm out, a negative shoulder yaw then turns
+its forearm up, and the elbow tips the forearm out and in; the left arm mirrors roll and yaw.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `o?` | [`WaveOptions`](#waveoptions) |
+
+#### Returns
+
+[`Motion`](#motion)

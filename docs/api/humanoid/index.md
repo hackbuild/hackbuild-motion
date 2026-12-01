@@ -197,7 +197,7 @@ jump in targets can topple a robot that a ramp of half a second leaves standing 
 
 | Parameter | Type | Default value |
 | ------ | ------ | ------ |
-| `targets` | `ArrayLike`\<`number`\> \| `Record`\<`string`, `number`\> | `undefined` |
+| `targets` | `Record`\<`string`, `number`\> \| `ArrayLike`\<`number`\> | `undefined` |
 | `seconds?` | `number` | `0.5` |
 
 ###### Returns

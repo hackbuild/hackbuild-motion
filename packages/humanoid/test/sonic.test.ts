@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, test } from "vitest";
 import { G1, Humanoid, loadMujoco } from "@hackbuild/humanoid";
-import { SONIC_JOINTS, SonicHistory, Sonic, anchorSix, encoderInput, intoBody, toPolicyOrder, type Ort } from "@hackbuild/humanoid/sonic";
+import { SONIC_JOINTS, SonicHistory, Sonic, anchorSix, encoderInput, intoBody, referenceFrames, squat, toPolicyOrder, wave, type Ort } from "@hackbuild/humanoid/sonic";
 
 const require = createRequire(import.meta.url);
 const mujoco = () => loadMujoco({ factory: async (o) => (await import("@mujoco/mujoco")).default(o), wasm: readFileSync(require.resolve("@mujoco/mujoco/mujoco.wasm")) });
@@ -139,5 +139,166 @@ describe("driver", () => {
     gates.shift()!();
     await expect(again).resolves.toBeGreaterThanOrEqual(0);
     expect(await driver.advance(0.02)).toBe(0);
+  });
+});
+
+describe("motions", () => {
+  const D = SONIC_JOINTS.defaults;
+  const at = (n: string) => (G1.joints as readonly string[]).indexOf(n);
+
+  test("squat and wave start at the standing angles, move only their own joints, and stay continuous", () => {
+    for (const m of [squat(), wave(), wave({ side: "left" })]) {
+      expect(m(0)).toEqual(D.slice());
+      for (let t = 0; t < 6; t += 0.01) for (const [k, v] of m(t + 0.01).entries()) expect(Math.abs(v - m(t)[k]!)).toBeLessThan(0.04);
+    }
+    const sq = squat({ period: 2, depth: 0.5 });
+    const knee = at("left_knee_joint");
+    expect(sq(1)[knee]).toBeCloseTo(D[knee]! + 0.5 * (1.3 - D[knee]!), 9); // half way down at the bottom of the swing
+    expect(sq(2)[knee]).toBeCloseTo(D[knee]!, 9);
+    const moved = (m: (t: number) => number[]) => G1.joints.filter((_, j) => [0.4, 1.3, 2.9].some((t) => Math.abs(m(t)[j]! - D[j]!) > 1e-9));
+    expect(moved(squat()).sort()).toEqual(["left_ankle_pitch_joint", "left_hip_pitch_joint", "left_knee_joint", "right_ankle_pitch_joint", "right_hip_pitch_joint", "right_knee_joint"]);
+    expect(moved(wave())).toEqual(["right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint"]);
+    // left mirrors roll and yaw
+    expect(wave({ side: "left" })(2)[at("left_shoulder_roll_joint")]).toBeCloseTo(1.3, 9);
+    expect(wave()(2)[at("right_shoulder_roll_joint")]).toBeCloseTo(-1.3, 9);
+  });
+
+  test("reference frames are 0.1 s apart in policy order, with velocities by difference", () => {
+    const m = (t: number) => G1.joints.map((_, j) => j * t); // joint j moves at j rad/s
+    const frames = referenceFrames(m, 0.3);
+    expect(frames).toHaveLength(10);
+    frames.forEach((f, i) => {
+      expect(f.q).toEqual(toPolicyOrder(m(0.3 + 0.1 * i)));
+      f.dq.forEach((v, k) => expect(v).toBeCloseTo(toPolicyOrder(G1.joints.map((_, j) => j))[k]!, 6));
+    });
+    // at 0 the difference is one sided: for t squared it reads (0.01^2 - 0) / 0.01, where a central one would read 0
+    const sq = (t: number) => G1.joints.map(() => t * t);
+    referenceFrames(sq, 0)[0]!.dq.forEach((v) => expect(v).toBeCloseTo(0.01, 9));
+  });
+
+  test("a playing motion feeds the encoder its next second and advances one tick a tick; setting the reference or stop ends it", async () => {
+    const sim = Humanoid.open(await mujoco(), { xml: g1Like("motor"), assets: new Map() });
+    const inputs: Float32Array[] = [];
+    const ort: Ort = {
+      env: { wasm: {} },
+      Tensor: class {
+        constructor(_t: string, public data: Float32Array) {}
+      } as never,
+      InferenceSession: {
+        create: async () => ({
+          run: async (feeds: Record<string, unknown>) => {
+            const d = (feeds.obs_dict as { data: Float32Array }).data;
+            if (d.length === 1762) inputs.push(d.slice());
+            return d.length === 1762 ? { encoded_tokens: { data: new Float32Array(64) } } : { action: { data: new Float32Array(29) } };
+          },
+        }),
+      },
+    };
+    const driver = (await Sonic.load({ ort, encoder: new Uint8Array(1), decoder: new Uint8Array(1) })).drive(sim);
+    const m = squat({ period: 2 });
+    driver.play(m);
+    expect(driver.playing).toBe(true);
+    await driver.advance(0.06); // three ticks
+    expect(driver.motionTime).toBeCloseTo(0.06, 9);
+    // the third tick read frames at 0.04, 0.14, ... 0.94 s
+    const want = referenceFrames(m, 0.04);
+    const e = inputs[2]!;
+    for (let f = 0; f < 10; f++) for (let k = 0; k < 29; k++) {
+      expect(e[4 + f * 29 + k]).toBeCloseTo(want[f]!.q[k]!, 5);
+      expect(e[4 + 290 + f * 29 + k]).toBeCloseTo(want[f]!.dq[k]!, 4);
+    }
+    expect(driver.reference).toEqual(m(0.06));
+    driver.stop();
+    expect(driver.playing).toBe(false);
+    expect(driver.reference).toEqual(m(0.06)); // held where it was
+    driver.play(m);
+    driver.reference = SONIC_JOINTS.defaults.slice();
+    expect(driver.playing).toBe(false);
+    await driver.advance(0.02);
+    const still = inputs.at(-1)!;
+    for (let f = 0; f < 10; f++) for (let k = 0; k < 29; k++) expect(still[4 + f * 29 + k]).toBeCloseTo(toPolicyOrder(SONIC_JOINTS.defaults)[k]!, 5);
+    sim.dispose();
+  });
+});
+
+describe("motions across an awaited tick", () => {
+  /** A stand in runtime whose encoder waits until released. */
+  async function gated() {
+    const sim = Humanoid.open(await mujoco(), { xml: g1Like("motor"), assets: new Map() });
+    let open: (() => void) | null = null;
+    const ort: Ort = {
+      env: { wasm: {} },
+      Tensor: class {
+        constructor(_t: string, public data: Float32Array) {}
+      } as never,
+      InferenceSession: {
+        create: async () => ({
+          run: async (feeds: Record<string, unknown>) => {
+            const d = (feeds.obs_dict as { data: Float32Array }).data;
+            if (d.length === 1762) await new Promise<void>((r) => (open = r));
+            return d.length === 1762 ? { encoded_tokens: { data: new Float32Array(64) } } : { action: { data: new Float32Array(29) } };
+          },
+        }),
+      },
+    };
+    const driver = (await Sonic.load({ ort, encoder: new Uint8Array(1), decoder: new Uint8Array(1) })).drive(sim);
+    const release = async () => {
+      while (!open) await new Promise((r) => setTimeout(r, 1));
+      const o = open as () => void;
+      open = null;
+      o();
+    };
+    return { sim, driver, release };
+  }
+
+  test("play again, with the same motion, while a tick awaits: the new clock starts at 0", async () => {
+    const { sim, driver, release } = await gated();
+    const m = squat();
+    driver.play(m);
+    const t = driver.advance(0.02);
+    await new Promise((r) => setTimeout(r, 5));
+    driver.play(m);
+    await release();
+    await t;
+    expect(driver.motionTime).toBe(0);
+    sim.dispose();
+  });
+
+  test("stop while a tick awaits holds the pose at the clock then; the clock does not move it", async () => {
+    const { sim, driver, release } = await gated();
+    const m = squat();
+    driver.play(m);
+    const first = driver.advance(0.02);
+    await release();
+    await first;
+    const t = driver.advance(0.02);
+    await new Promise((r) => setTimeout(r, 5));
+    driver.stop();
+    await release();
+    await t;
+    expect(driver.playing).toBe(false);
+    expect(driver.reference).toEqual(m(0.02));
+    sim.dispose();
+  });
+
+  test("reset ends a playing motion, back to the standing angles; a still reference is kept", async () => {
+    const { sim, driver } = await gated();
+    driver.play(wave());
+    driver.reset();
+    expect(driver.playing).toBe(false);
+    expect(driver.reference).toEqual(SONIC_JOINTS.defaults.slice());
+    const pose = SONIC_JOINTS.defaults.map((v) => v + 0.1);
+    driver.reference = pose;
+    driver.reset();
+    expect(driver.reference).toEqual(pose);
+    sim.dispose();
+  });
+
+  test("a period or rate that is not positive is refused, and the swing stays inside the elbow's range", () => {
+    expect(() => squat({ period: 0 })).toThrow(/period must be a positive/);
+    expect(() => wave({ hz: Number.NaN })).toThrow(/hz must be a positive/);
+    const elbow = (G1.joints as readonly string[]).indexOf("right_elbow_joint");
+    const m = wave({ swing: 5 });
+    for (let t = 0; t < 3; t += 0.01) expect(m(t)[elbow]).toBeGreaterThanOrEqual(-1.0472);
   });
 });

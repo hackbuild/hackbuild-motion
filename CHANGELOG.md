@@ -4,6 +4,22 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Moving references for the balance policy, 2026-11-30
+
+- humanoid 0.4.0: `SonicDriver.play(motion)` feeds the encoder a motion's
+  next second, ten frames 0.1 s apart with velocities; `stop()` holds, a
+  new `reference` ends it. `squat()` and `wave()` for the G1 and
+  `referenceFrames` in `/sonic`. On the deploy G1 with the real weights a
+  squat tracks within 2.8 degrees, a wave's elbow at about 70 percent of
+  its range, and a 1 m/s shove mid squat is caught (measured).
+- sonic.ts split by concern into sonic-tables.ts (constants), sonic-obs.ts
+  (observations) and sonic-motion.ts (motions); the `/sonic` exports are
+  the old ones plus the three functions and their four types.
+- `reset()` ends a playing motion (the reference back to the standing
+  angles); a restart during an awaited tick starts at 0; a period or rate
+  that is not positive is refused; the wave's swing stays inside the
+  elbow's range.
+
 ### A body that follows the robot, 2026-11-30
 
 - humanoid 0.3.0: `BodyFollow` in `/three` drives a humanoid body (VRM 1.0
