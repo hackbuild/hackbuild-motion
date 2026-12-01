@@ -1,7 +1,7 @@
 {
   "name": "@hackbuild/humanoid",
-  "version": "0.1.0",
-  "description": "A physics humanoid in the page: MuJoCo (Google DeepMind's WebAssembly build, loaded at run time and never bundled) runs a robot from its MJCF files, holds joint targets with its position actuators, and gives the body's pose to a three.js view. Starts with the Unitree G1 from MuJoCo Menagerie, its files loaded at run time.",
+  "version": "0.2.0",
+  "description": "A physics humanoid in the page: MuJoCo (Google DeepMind's WebAssembly build, loaded at run time and never bundled) runs a robot from its MJCF files, holds joint targets with its position actuators, and gives the body's pose to a three.js view. Starts with the Unitree G1, and runs NVIDIA's GEAR-SONIC policy on it so it balances (weights and onnxruntime-web loaded at run time).",
   "type": "module",
   "license": "MIT",
   "author": "Moheeb Zara <hackbuildvideo@gmail.com>",
@@ -23,6 +23,10 @@
       "types": "./dist/three.d.ts",
       "import": "./dist/three.js"
     },
+    "./sonic": {
+      "types": "./dist/sonic.d.ts",
+      "import": "./dist/sonic.js"
+    },
     "./iife": "./dist/humanoid.iife.js"
   },
   "unpkg": "dist/humanoid.iife.js",
@@ -39,13 +43,17 @@
   },
   "peerDependencies": {
     "@mujoco/mujoco": ">=4.0.1",
-    "three": ">=0.186.1"
+    "three": ">=0.186.1",
+    "onnxruntime-web": ">=1.23.2"
   },
   "peerDependenciesMeta": {
     "@mujoco/mujoco": {
       "optional": true
     },
     "three": {
+      "optional": true
+    },
+    "onnxruntime-web": {
       "optional": true
     }
   }

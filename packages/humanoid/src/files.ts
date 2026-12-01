@@ -93,14 +93,19 @@ async function gather(main: string, read: (path: string) => Promise<Uint8Array |
   return { xml, assets, missing };
 }
 
-/** A robot from the URL of its main MJCF; every file it names is fetched beside it. */
-export function fetchModel(url: string, o: { fetch?: typeof fetch; onFile?: (path: string, done: number, of: number) => void } = {}): Promise<ModelFiles> {
+/**
+ * A robot from the URL of its main MJCF; every file it names is fetched beside it, or for files that
+ * are not MJCF beside `assetBase` when given (a repository whose meshes live on another host, such as
+ * Git LFS).
+ */
+export function fetchModel(url: string, o: { fetch?: typeof fetch; assetBase?: string; onFile?: (path: string, done: number, of: number) => void } = {}): Promise<ModelFiles> {
   const f = o.fetch ?? globalThis.fetch.bind(globalThis);
   const here = (globalThis as { location?: { href: string } }).location?.href;
   const base = new URL(url, here);
+  const assets = o.assetBase ? new URL(o.assetBase.endsWith("/") ? o.assetBase : `${o.assetBase}/`, here) : base;
   const read = async (path: string) => {
     try {
-      const r = await f(path === url ? base.href : new URL(path, base).href);
+      const r = await f(path === url ? base.href : new URL(path, /\.xml$/i.test(path) ? base : assets).href);
       return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
     } catch {
       return null;

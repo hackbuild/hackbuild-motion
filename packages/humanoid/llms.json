@@ -5,6 +5,8 @@
     "Do not commit the G1's meshes or any robot's files to an app; load them from `G1.url` or from a drop, and show the robot's licence.",
     "Call `dispose()` on a Humanoid you are done with; MuJoCo's model and data live on the wasm heap and are not garbage collected.",
     "Read poses after `step()`; they are MuJoCo's frame (z up), and the three.js view turns them to y up for you.",
+    "Do not give the GEAR-SONIC driver the menagerie G1; it needs the deploy model (`G1_SONIC.url` with `assetBase: G1_SONIC.assetBase`), whose joints are on motors.",
+    "Do not bundle or commit the GEAR-SONIC weights; load them from their pinned Hugging Face URLs and show `SONIC.licence`.",
     "Write targets in the actuators' order (`actuated`), not the model's joint order; for the G1 they are the same 29 joints in `G1.joints`."
   ]
 }

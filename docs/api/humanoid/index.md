@@ -79,6 +79,33 @@ Seconds simulated so far.
 
 #### Methods
 
+##### address()
+
+```ts
+address(joint): 
+  | {
+  qpos: number;
+  qvel: number;
+}
+  | null;
+```
+
+Where a hinge or slide joint keeps its position in qpos and its velocity in qvel, or null for a name the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `joint` | `string` |
+
+###### Returns
+
+  \| \{
+  `qpos`: `number`;
+  `qvel`: `number`;
+\}
+  \| `null`
+
 ##### dispose()
 
 ```ts
@@ -144,7 +171,7 @@ jump in targets can topple a robot that a ramp of half a second leaves standing 
 
 | Parameter | Type | Default value |
 | ------ | ------ | ------ |
-| `targets` | `Record`\<`string`, `number`\> \| `ArrayLike`\<`number`\> | `undefined` |
+| `targets` | `ArrayLike`\<`number`\> \| `Record`\<`string`, `number`\> | `undefined` |
 | `seconds?` | `number` | `0.5` |
 
 ###### Returns
@@ -206,6 +233,25 @@ Back to a keyframe by name or index (its controls too), or to the model's rest s
 | Parameter | Type |
 | ------ | ------ |
 | `key?` | `string` \| `number` |
+
+###### Returns
+
+`void`
+
+##### run()
+
+```ts
+run(n, control?): void;
+```
+
+Runs `n` timesteps, calling `control` before each so a controller can set the actuators every step (a PD loop on motor actuators).
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `n` | `number` |
+| `control?` | (`sim`) => `void` |
 
 ###### Returns
 
@@ -610,14 +656,17 @@ The @mujoco/mujoco version the default URL pins.
 function fetchModel(url, o?): Promise<ModelFiles>;
 ```
 
-A robot from the URL of its main MJCF; every file it names is fetched beside it.
+A robot from the URL of its main MJCF; every file it names is fetched beside it, or for files that
+are not MJCF beside `assetBase` when given (a repository whose meshes live on another host, such as
+Git LFS).
 
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `url` | `string` |
-| `o?` | \{ `fetch?`: (`input`, `init?`) => `Promise`\<`Response`\>; `onFile?`: (`path`, `done`, `of`) => `void`; \} |
+| `o?` | \{ `assetBase?`: `string`; `fetch?`: (`input`, `init?`) => `Promise`\<`Response`\>; `onFile?`: (`path`, `done`, `of`) => `void`; \} |
+| `o.assetBase?` | `string` |
 | `o.fetch?` | (`input`, `init?`) => `Promise`\<`Response`\> |
 | `o.onFile?` | (`path`, `done`, `of`) => `void` |
 

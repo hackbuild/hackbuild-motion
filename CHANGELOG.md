@@ -6,6 +6,15 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ### Physics humanoid, 2026-11-30
 
+- humanoid 0.2.0: `@hackbuild/humanoid/sonic` runs NVIDIA's GEAR-SONIC
+  whole body controller on the G1 deploy model, written from the
+  published deployment description and parameters, its open details
+  settled by trial (only one of seven guesses stands). The G1 stands,
+  holds a crouch and a raised arm, and steps to catch a 1 m/s shove, at
+  60 frames a second in headless Chrome, 5.7 ms a policy tick (measured).
+  `fetchModel` takes an `assetBase` for meshes on another host;
+  `Humanoid` gains `run` and `address`. Weights load from Hugging Face.
+
 - humanoid 0.1.0, new: MuJoCo (Google DeepMind's single threaded
   WebAssembly build, loaded at run time, never bundled) runs a robot from
   its MJCF files read from a URL or a dropped folder; joint targets go to

@@ -144,6 +144,22 @@ export class Humanoid {
     return n;
   }
 
+  /** Runs `n` timesteps, calling `control` before each so a controller can set the actuators every step (a PD loop on motor actuators). */
+  run(n: number, control?: (sim: Humanoid) => void): void {
+    if (this.gone) return;
+    for (let i = 0; i < n; i++) {
+      control?.(this);
+      this.applyRamp();
+      this.mj.mj_step(this.model, this.data);
+    }
+  }
+
+  /** Where a hinge or slide joint keeps its position in qpos and its velocity in qvel, or null for a name the model lacks. */
+  address(joint: string): { qpos: number; qvel: number } | null {
+    const j = this.joints.indexOf(joint);
+    return j < 0 ? null : { qpos: this.model.jnt_qposadr[j]!, qvel: this.model.jnt_dofadr[j]! };
+  }
+
   /** A body's world pose, or null for a name the model lacks. */
   pose(body: string | number): Pose | null {
     const i = typeof body === "number" ? body : this.bodies.indexOf(body);
