@@ -24,7 +24,7 @@ npm install @hackbuild/presence @hackbuild/organic
 |---|---|---|
 | `@hackbuild/presence` | nothing beyond `@hackbuild/organic` | none |
 | `@hackbuild/presence/three` | `three` (optional peer) | 0.186.1 or later |
-| `@hackbuild/presence/iife` | a page with a `THREE` global for the three.js parts | none |
+| `@hackbuild/presence/iife` | a page with a [`THREE`](../../docs/concepts.md#builds-that-run-from-file) global before it loads, for every part | none |
 
 ## Quick start
 
@@ -114,7 +114,7 @@ The full reference is in [docs/api/presence](../../docs/api/presence/README.md).
 | `/three` | three.js and WebGL for drawing | yes (measured) | yes (inferred) | yes (inferred) | yes (inferred) |
 | single file build | a classic script, file:// included | yes (measured) | unknown | unknown | unknown |
 
-There is no wasm and no worker, so nothing falls back. The single file build `dist/presence.iife.js` sets a `HackbuildPresence` global and reads `THREE` from the page.
+There is no wasm and no worker, so nothing falls back. The single file build `dist/presence.iife.js` sets a `HackbuildPresence` global and reads [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page.
 
 ## Errors and troubleshooting
 

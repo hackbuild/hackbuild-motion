@@ -26,7 +26,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/organic/three` | `PoseInertializer` over three.js bones | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/organic/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/organic/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/organic/iife` | `dist/organic.iife.js`, a classic script setting `HackbuildOrganic` | `THREE` on the page for the adapter |
+| `@hackbuild/organic/iife` | `dist/organic.iife.js`, a classic script setting `HackbuildOrganic` | nothing; the adapter reads only the bones you pass |
 
 ## Quick start
 
@@ -117,7 +117,7 @@ The full reference is in [docs/api/organic](../../docs/api/organic/README.md).
 | wasm core | WebAssembly with SIMD128 | every current desktop and phone browser (inferred); no threads, so no cross origin isolation |
 | scalar kernel | nothing | plain TypeScript, also runs in Node |
 | `/three` adapter | three.js 0.186.1 or later | |
-| file:// | `dist/organic.iife.js` | a classic script with the wasm inlined; reads `THREE` from the page |
+| file:// | `dist/organic.iife.js` | a classic script with the wasm inlined; needs nothing on the page |
 
 Nothing falls back: a browser without wasm SIMD128 cannot load the core, while the scalar functions still run.
 

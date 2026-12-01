@@ -27,7 +27,7 @@ It depends on `@hackbuild/rig` for the bone mapper. three.js is an optional peer
 | `@hackbuild/retarget/three` | `three` 0.186.1 or later (optional peer) | scene skeletons, AnimationClip in and out, live retarget, VRMA |
 | `@hackbuild/retarget/wasm` | none | the wasm file, to pass to `load()` as a URL |
 | `@hackbuild/retarget/inline` | none | the wasm as base64 |
-| `@hackbuild/retarget/iife` | `THREE` global for the three parts | single file build, global `HackbuildRetarget`, wasm inlined |
+| `@hackbuild/retarget/iife` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) global before it loads, for every part | single file build, global `HackbuildRetarget`, wasm inlined |
 
 ## Exports
 

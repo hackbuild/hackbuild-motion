@@ -26,7 +26,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/ik/three` | `solveTwoBone`, `solveChain`, `lookAtChain`, `curlFingers`, `FootLock`, `rotateWorld` on three.js objects | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/ik/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/ik/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/ik/iife` | `dist/ik.iife.js`, a classic script setting `HackbuildIk` | `THREE` on the page for the adapter |
+| `@hackbuild/ik/iife` | `dist/ik.iife.js`, a classic script setting `HackbuildIk` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Exports
 

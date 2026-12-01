@@ -25,7 +25,7 @@ npm install @hackbuild/motion-views three @virgilvox/hackbuild-ui
 | `@hackbuild/motion-views` | nothing; the words, clip items and speech timings | none |
 | `@hackbuild/motion-views/vanilla` | `three` (optional peer), `@virgilvox/hackbuild-ui` (peer) | three 0.186.1 or later, hackbuild-ui `>=0.10.0 <0.11.0` |
 | `@hackbuild/motion-views/vue` | `vue` (optional peer) and the above | vue 3.5.0 or later |
-| `@hackbuild/motion-views/iife` | `THREE` on the page | one classic script |
+| `@hackbuild/motion-views/iife` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page | one classic script |
 
 ## Exports
 

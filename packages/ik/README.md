@@ -26,7 +26,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/ik/three` | `solveTwoBone`, `solveChain`, `lookAtChain`, `curlFingers`, `FootLock`, `rotateWorld` on three.js objects | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/ik/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/ik/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/ik/iife` | `dist/ik.iife.js`, a classic script setting `HackbuildIk` | `THREE` on the page for the adapter |
+| `@hackbuild/ik/iife` | `dist/ik.iife.js`, a classic script setting `HackbuildIk` | [`THREE`](../../docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Quick start
 
@@ -115,7 +115,7 @@ The full reference is in [docs/api/ik](../../docs/api/ik/README.md).
 |---|---|---|
 | wasm core | WebAssembly with SIMD128 | every current desktop and phone browser (inferred); no threads, so no cross origin isolation |
 | `/three` adapter | three.js 0.186.1 or later | |
-| file:// | `dist/ik.iife.js` | a classic script with the wasm inlined; reads `THREE` from the page |
+| file:// | `dist/ik.iife.js` | a classic script with the wasm inlined; reads [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page |
 
 Nothing falls back: a browser without wasm SIMD128 cannot load the core.
 

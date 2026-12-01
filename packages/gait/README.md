@@ -26,7 +26,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/gait/three` | `measureQuadruped`, `driveQuadruped` | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/gait/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/gait/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/gait/iife` | `dist/gait.iife.js`, a classic script setting `HackbuildGait` | `THREE` on the page for the adapter |
+| `@hackbuild/gait/iife` | `dist/gait.iife.js`, a classic script setting `HackbuildGait` | [`THREE`](../../docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Quick start
 
@@ -127,7 +127,7 @@ The full reference is in [docs/api/gait](../../docs/api/gait/README.md).
 |---|---|---|
 | wasm core | WebAssembly with SIMD128 | every current desktop and phone browser (inferred); no threads, so no cross origin isolation |
 | `/three` adapter | three.js 0.186.1 or later | |
-| file:// | `dist/gait.iife.js` | a classic script with the wasm inlined; reads `THREE` from the page |
+| file:// | `dist/gait.iife.js` | a classic script with the wasm inlined; reads [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page |
 
 ## Errors and troubleshooting
 

@@ -25,7 +25,7 @@ npm install @hackbuild/motion-views three @virgilvox/hackbuild-ui
 | `@hackbuild/motion-views` | nothing; the words, clip items and speech timings | none |
 | `@hackbuild/motion-views/vanilla` | `three` (optional peer), `@virgilvox/hackbuild-ui` (peer) | three 0.186.1 or later, hackbuild-ui `>=0.10.0 <0.11.0` |
 | `@hackbuild/motion-views/vue` | `vue` (optional peer) and the above | vue 3.5.0 or later |
-| `@hackbuild/motion-views/iife` | `THREE` on the page | one classic script |
+| `@hackbuild/motion-views/iife` | [`THREE`](../../docs/concepts.md#builds-that-run-from-file) on the page | one classic script |
 
 ## Quick start
 
@@ -122,7 +122,7 @@ The full reference is in [docs/api/motion-views](../../docs/api/motion-views/REA
 | the views | WebGL through three.js, custom elements | the stage pauses while hidden or off screen |
 | real speech | Web Audio | an AudioContext is made on the first audio unless you pass `audioContext` |
 | avatar stills | WebGL | `report.thumb` is null with no WebGL |
-| single file build | `dist/motion-views.iife.js` | the vanilla entry as one classic script, `THREE` read from the page, runs from file:// |
+| single file build | `dist/motion-views.iife.js` | the vanilla entry as one classic script, [`THREE`](../../docs/concepts.md#builds-that-run-from-file) read from the page, runs from file:// |
 
 The views ran in headless Chrome on macOS; Safari, Firefox and phones are unknown.
 

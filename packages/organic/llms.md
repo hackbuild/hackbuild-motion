@@ -26,7 +26,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/organic/three` | `PoseInertializer` over three.js bones | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/organic/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/organic/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/organic/iife` | `dist/organic.iife.js`, a classic script setting `HackbuildOrganic` | `THREE` on the page for the adapter |
+| `@hackbuild/organic/iife` | `dist/organic.iife.js`, a classic script setting `HackbuildOrganic` | nothing; the adapter reads only the bones you pass |
 
 ## Exports
 

@@ -102,7 +102,7 @@ The full reference is in [docs/api/humanoid](../../docs/api/humanoid/README.md).
 | stepping | nothing more | 0.084 ms per 2 ms step for the G1, about 24 times real time (measured) |
 | the policy | onnxruntime-web on wasm, one thread | 5.7 ms a 20 ms tick in headless Chrome on an Apple M1 (measured) |
 | drawing | three.js 0.186 or later, WebGL | the G1 draws 35 meshes |
-| single file build | `dist/humanoid.iife.js` | `HackbuildHumanoid` global with `THREE` from the page; MuJoCo still loads from its URL |
+| single file build | `dist/humanoid.iife.js` | `HackbuildHumanoid` global with [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page; MuJoCo still loads from its URL |
 
 ## Errors and troubleshooting
 

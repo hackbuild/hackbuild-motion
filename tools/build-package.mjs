@@ -24,11 +24,19 @@ if (existsSync(join(root, "crates", name))) step("node", ["tools/build-wasm.mjs"
 if (existsSync(join(pkg, "scripts", "prebuild.mjs"))) step("node", [join(pkg, "scripts", "prebuild.mjs")]);
 step("npx", ["tsc", "-p", join(pkg, "tsconfig.json")]);
 for (const dir of ["wasm", "generated"]) if (existsSync(join(pkg, "src", dir))) cpSync(join(pkg, "src", dir), join(pkg, "dist", dir), { recursive: true });
+// three 0.160 and later ship no classic script, so a page sets
+// globalThis.THREE from a module script and loads this file with defer
+// (docs/concepts.md, builds that run from file://). Without it the file
+// stops with that fix instead of a ReferenceError.
+const threeGuard = (pkgName) => (chunk) =>
+  chunk.imports.includes("three")
+    ? `if (!globalThis.THREE) throw new Error(${JSON.stringify(`@hackbuild/${pkgName}: no THREE on the page. import three in a module script, set globalThis.THREE, then load this file with defer.`)});`
+    : "";
 const global = globalName ?? `Hackbuild${name.replace(/(^|-)(\w)/g, (_, _d, c) => c.toUpperCase())}`;
 await build({
   input: join(pkg, "src", "single.ts"),
   external: ["three"],
-  output: { file: join(pkg, "dist", `${name}.iife.js`), format: "iife", name: global, globals: { three: "THREE" }, codeSplitting: false },
+  output: { file: join(pkg, "dist", `${name}.iife.js`), format: "iife", name: global, globals: { three: "globalThis.THREE" }, intro: threeGuard(name), codeSplitting: false },
   transform: { define: { "import.meta": "{}" } },
   logLevel: "warn",
 });

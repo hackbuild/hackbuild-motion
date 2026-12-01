@@ -27,7 +27,7 @@ It depends on `@hackbuild/avatar`, `@hackbuild/presence`, `@hackbuild/lipsync`, 
 | `@hackbuild/avatar-host` | nothing; the ticketed host, drop sources, the stage loop and failure copy | none |
 | `@hackbuild/avatar-host/three` | `three` (optional peer), WebGL | 0.186.1 or later |
 | `@hackbuild/avatar-host/thumbs` | `three`, WebGL | 0.186.1 or later |
-| `@hackbuild/avatar-host/iife` | a page with a `THREE` global; leaves out three-vrm | none |
+| `@hackbuild/avatar-host/iife` | a page with a [`THREE`](../../docs/concepts.md#builds-that-run-from-file) global; leaves out three-vrm | none |
 
 ## Quick start
 

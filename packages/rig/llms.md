@@ -28,7 +28,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/rig/three` | `mapObject3D`, `chainsOf`, `restOf`, `applyRestFix` | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/rig/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/rig/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/rig/iife` | `dist/rig.iife.js`, a classic script setting `HackbuildRig` | `THREE` on the page for the adapter |
+| `@hackbuild/rig/iife` | `dist/rig.iife.js`, a classic script setting `HackbuildRig` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Exports
 

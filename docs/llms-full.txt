@@ -98,7 +98,7 @@ It depends on `@hackbuild/rig`, which maps bone names in wasm. three.js and the 
 | `@hackbuild/avatar/three` | `three` (optional peer) | 0.186.1 or later |
 | `@hackbuild/avatar/vrm` | `three` and `@pixiv/three-vrm` (optional peers) | three-vrm 3.5.5 or later |
 | `@hackbuild/avatar/mmd` | `three`, `@pixiv/three-vrm` and `@moeru/three-mmd` (optional peers, three-mmd is a beta) | three-mmd 0.2.0-beta.3 or later |
-| `@hackbuild/avatar/iife` | a page with a `THREE` global; leaves out `/vrm` and `/mmd` | none |
+| `@hackbuild/avatar/iife` | a page with a [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) global; leaves out `/vrm` and `/mmd` | none |
 
 ## Exports
 
@@ -921,7 +921,7 @@ It depends on `@hackbuild/avatar`, `@hackbuild/presence`, `@hackbuild/lipsync`, 
 | `@hackbuild/avatar-host` | nothing; the ticketed host, drop sources, the stage loop and failure copy | none |
 | `@hackbuild/avatar-host/three` | `three` (optional peer), WebGL | 0.186.1 or later |
 | `@hackbuild/avatar-host/thumbs` | `three`, WebGL | 0.186.1 or later |
-| `@hackbuild/avatar-host/iife` | a page with a `THREE` global; leaves out three-vrm | none |
+| `@hackbuild/avatar-host/iife` | a page with a [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) global; leaves out three-vrm | none |
 
 ## Exports
 
@@ -2326,7 +2326,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/gait/three` | `measureQuadruped`, `driveQuadruped` | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/gait/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/gait/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/gait/iife` | `dist/gait.iife.js`, a classic script setting `HackbuildGait` | `THREE` on the page for the adapter |
+| `@hackbuild/gait/iife` | `dist/gait.iife.js`, a classic script setting `HackbuildGait` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Exports
 
@@ -3260,7 +3260,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/ik/three` | `solveTwoBone`, `solveChain`, `lookAtChain`, `curlFingers`, `FootLock`, `rotateWorld` on three.js objects | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/ik/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/ik/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/ik/iife` | `dist/ik.iife.js`, a classic script setting `HackbuildIk` | `THREE` on the page for the adapter |
+| `@hackbuild/ik/iife` | `dist/ik.iife.js`, a classic script setting `HackbuildIk` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Exports
 
@@ -5356,7 +5356,7 @@ npm install @hackbuild/motion-views three @virgilvox/hackbuild-ui
 | `@hackbuild/motion-views` | nothing; the words, clip items and speech timings | none |
 | `@hackbuild/motion-views/vanilla` | `three` (optional peer), `@virgilvox/hackbuild-ui` (peer) | three 0.186.1 or later, hackbuild-ui `>=0.10.0 <0.11.0` |
 | `@hackbuild/motion-views/vue` | `vue` (optional peer) and the above | vue 3.5.0 or later |
-| `@hackbuild/motion-views/iife` | `THREE` on the page | one classic script |
+| `@hackbuild/motion-views/iife` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page | one classic script |
 
 ## Exports
 
@@ -6066,7 +6066,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/organic/three` | `PoseInertializer` over three.js bones | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/organic/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/organic/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/organic/iife` | `dist/organic.iife.js`, a classic script setting `HackbuildOrganic` | `THREE` on the page for the adapter |
+| `@hackbuild/organic/iife` | `dist/organic.iife.js`, a classic script setting `HackbuildOrganic` | nothing; the adapter reads only the bones you pass |
 
 ## Exports
 
@@ -6407,7 +6407,7 @@ npm install @hackbuild/presence @hackbuild/organic
 |---|---|---|
 | `@hackbuild/presence` | nothing beyond `@hackbuild/organic` | none |
 | `@hackbuild/presence/three` | `three` (optional peer) | 0.186.1 or later |
-| `@hackbuild/presence/iife` | a page with a `THREE` global for the three.js parts | none |
+| `@hackbuild/presence/iife` | a page with a [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) global before it loads, for every part | none |
 
 ## Exports
 
@@ -7111,7 +7111,7 @@ It depends on `@hackbuild/rig` for the bone mapper. three.js is an optional peer
 | `@hackbuild/retarget/three` | `three` 0.186.1 or later (optional peer) | scene skeletons, AnimationClip in and out, live retarget, VRMA |
 | `@hackbuild/retarget/wasm` | none | the wasm file, to pass to `load()` as a URL |
 | `@hackbuild/retarget/inline` | none | the wasm as base64 |
-| `@hackbuild/retarget/iife` | `THREE` global for the three parts | single file build, global `HackbuildRetarget`, wasm inlined |
+| `@hackbuild/retarget/iife` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) global before it loads, for every part | single file build, global `HackbuildRetarget`, wasm inlined |
 
 ## Exports
 
@@ -7516,7 +7516,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/rig/three` | `mapObject3D`, `chainsOf`, `restOf`, `applyRestFix` | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/rig/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/rig/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/rig/iife` | `dist/rig.iife.js`, a classic script setting `HackbuildRig` | `THREE` on the page for the adapter |
+| `@hackbuild/rig/iife` | `dist/rig.iife.js`, a classic script setting `HackbuildRig` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Exports
 

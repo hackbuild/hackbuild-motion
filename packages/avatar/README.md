@@ -28,7 +28,7 @@ It depends on `@hackbuild/rig`, which maps bone names in wasm. three.js and the 
 | `@hackbuild/avatar/three` | `three` (optional peer) | 0.186.1 or later |
 | `@hackbuild/avatar/vrm` | `three` and `@pixiv/three-vrm` (optional peers) | three-vrm 3.5.5 or later |
 | `@hackbuild/avatar/mmd` | `three`, `@pixiv/three-vrm` and `@moeru/three-mmd` (optional peers, three-mmd is a beta) | three-mmd 0.2.0-beta.3 or later |
-| `@hackbuild/avatar/iife` | a page with a `THREE` global; leaves out `/vrm` and `/mmd` | none |
+| `@hackbuild/avatar/iife` | a page with a [`THREE`](../../docs/concepts.md#builds-that-run-from-file) global; leaves out `/vrm` and `/mmd` | none |
 
 ## Quick start
 

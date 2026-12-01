@@ -29,7 +29,7 @@ It depends on `@hackbuild/rig` for the bone mapper. three.js is an optional peer
 | `@hackbuild/retarget/three` | `three` 0.186.1 or later (optional peer) | scene skeletons, AnimationClip in and out, live retarget, VRMA |
 | `@hackbuild/retarget/wasm` | none | the wasm file, to pass to `load()` as a URL |
 | `@hackbuild/retarget/inline` | none | the wasm as base64 |
-| `@hackbuild/retarget/iife` | `THREE` global for the three parts | single file build, global `HackbuildRetarget`, wasm inlined |
+| `@hackbuild/retarget/iife` | [`THREE`](../../docs/concepts.md#builds-that-run-from-file) global before it loads, for every part | single file build, global `HackbuildRetarget`, wasm inlined |
 
 ## Quick start
 
@@ -126,7 +126,7 @@ No model, clip or weight ships here. The clips and models you load keep their ow
 | WebAssembly with SIMD128 | yes (measured, Chrome 150) | 16.4 and later (vendor) | yes (vendor) | unknown |
 | `TextDecoder("shift_jis")` for VMD and VPD names | yes (vendor) | yes (vendor) | yes (vendor) | unknown |
 
-No WebGPU, workers or wasm threads. From file:// use `dist/retarget.iife.js`, which carries the wasm inlined and reads `THREE` from the page, or call `load()` with no argument. In Node, Shift-JIS decoding needs full ICU, or pass your own `decode` to `parseVmd`.
+No WebGPU, workers or wasm threads. From file:// use `dist/retarget.iife.js`, which carries the wasm inlined and reads [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page, or call `load()` with no argument. In Node, Shift-JIS decoding needs full ICU, or pass your own `decode` to `parseVmd`.
 
 ## Errors and troubleshooting
 

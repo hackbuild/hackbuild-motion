@@ -26,7 +26,7 @@ three.js is an optional peer, needed only for the `/three` subpath.
 | `@hackbuild/gait/three` | `measureQuadruped`, `driveQuadruped` | `three` 0.186.1 or later (optional peer) |
 | `@hackbuild/gait/wasm` | the wasm file, for `load(url)` | nothing |
 | `@hackbuild/gait/inline` | the wasm as base64, what `load()` uses with no argument | nothing |
-| `@hackbuild/gait/iife` | `dist/gait.iife.js`, a classic script setting `HackbuildGait` | `THREE` on the page for the adapter |
+| `@hackbuild/gait/iife` | `dist/gait.iife.js`, a classic script setting `HackbuildGait` | [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) on the page before it loads, wasm core included |
 
 ## Exports
 

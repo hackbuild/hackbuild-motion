@@ -24,7 +24,7 @@ npm install @hackbuild/presence @hackbuild/organic
 |---|---|---|
 | `@hackbuild/presence` | nothing beyond `@hackbuild/organic` | none |
 | `@hackbuild/presence/three` | `three` (optional peer) | 0.186.1 or later |
-| `@hackbuild/presence/iife` | a page with a `THREE` global for the three.js parts | none |
+| `@hackbuild/presence/iife` | a page with a [`THREE`](https://github.com/hackbuild/hackbuild-motion/blob/main/docs/concepts.md#builds-that-run-from-file) global before it loads, for every part | none |
 
 ## Exports
 

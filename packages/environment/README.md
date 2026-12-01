@@ -126,7 +126,7 @@ Each preset carries its HDRI licence and source in `hdri.licence` and `hdri.sour
 | main entry | any JavaScript runtime | no DOM, runs in Node |
 | `/three` | WebGL 2 through three.js | the key light casts a 1024 px shadow map |
 | HDRI image light | float textures, PMREM | `HalfFloatType` render target for the probe |
-| single file build | `dist/environment.iife.js` | `HackbuildEnvironment` global, `THREE` read from the page, runs from file:// |
+| single file build | `dist/environment.iife.js` | `HackbuildEnvironment` global, [`THREE`](../../docs/concepts.md#builds-that-run-from-file) read from the page, runs from file:// |
 
 Frame cost on a phone is unknown.
 
