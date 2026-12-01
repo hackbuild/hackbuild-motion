@@ -295,6 +295,7 @@ describe("three adapter", () => {
     const clip = onto.bind(from.toHumanoid(sampleAnimationClip(anim, src, srcScene)));
     from.dispose();
     onto.dispose();
+    expect(clip.moves.some(Boolean)).toBe(true); // the hips move, so positions are compared too
     const f = Math.floor(clip.times.length / 2);
     const mixer = new THREE.AnimationMixer(dst);
     const action = mixer.clipAction(toAnimationClip(clip, dstScene));
@@ -316,6 +317,10 @@ describe("three adapter", () => {
     // a frame past either end holds the end
     poseFrame(clip, twinScene, 1e9);
     mixer.setTime(clip.times[clip.times.length - 1]!);
+    twinScene.nodes.forEach((o, j) => expect(Math.abs(o.quaternion.dot(dstScene.nodes[j]!.quaternion))).toBeCloseTo(1, 5));
+    // and a frame before the start holds the first
+    poseFrame(clip, twinScene, -5);
+    mixer.setTime(0);
     twinScene.nodes.forEach((o, j) => expect(Math.abs(o.quaternion.dot(dstScene.nodes[j]!.quaternion))).toBeCloseTo(1, 5));
     // with no joint keyed to move, a root joint's turn still comes out of model root space
     const still = { ...clip, moves: new Uint8Array(clip.moves.length) };

@@ -118,7 +118,24 @@ for (let f = 0; f < clip.frames; f++) {
 driver.play(motionFromFrames(frames, clip.fps));
 ```
 
-The policy holds no root command, so clips play in place, and very low ones (crouching, kneeling) topple it: the table under What is verified has the dog simulator's sixteen clips.
+A bvh or vrma file reaches the body through `@hackbuild/retarget`: read it as a humanoid motion (`parseBvh` then `RetargetRig.toHumanoid`, or `readVrma`), `bind` it onto a rig made from the body's skeleton (`skeletonFromObject3D`, the body at rest), and `poseFrame` puts each frame on the body for `read()`:
+
+```ts
+import { RetargetRig } from "@hackbuild/retarget";
+import { poseFrame, readVrma, skeletonFromObject3D } from "@hackbuild/retarget/three";
+
+const scene = skeletonFromObject3D(person.root); // at rest
+const rig = new RetargetRig(scene.skeleton);
+const clip = rig.bind((await readVrma(bytes)).motion);
+const frames = [];
+for (let f = 0; f < clip.times.length; f++) {
+  poseFrame(clip, scene, f);
+  frames.push(reader.read());
+}
+driver.play(motionFromFrames(frames, 30));
+```
+
+The policy holds no root command, so clips play in place, though under some, walks most, it steps about as it balances; very low ones (crouching, kneeling) and fast bows topple it. The tables under What is verified have the dog simulator's sixteen clips and seven vrma clips.
 
 ## API overview
 
@@ -195,6 +212,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | squat and wave on the docs page with the policy, headless Chrome | frame strips looked at: the robot squats over 3 s and waves beside its head, and the person follows both |
 | the dog simulator's person clips on the deploy G1 in node, real weights | each clip read through PoseToRobot in under 0.13 s, then played by the policy; per clip in the table below (research probe clip-to-g1, measured) |
 | dance on the docs page with the policy, headless Chrome | frame strip looked at: the person dances from the clip and the robot dances along; pelvis at 0.74 m or more (measured) |
+| vrma and bvh clips on the deploy G1 in node, real weights | each file read by `@hackbuild/retarget`, bound onto the dog simulator's person, posed with `poseFrame` and read through PoseToRobot in 0.07 to 0.64 s, then played by the policy; per clip in the second table below (research probe vrma-to-g1, measured) |
+| the docs page's clip pick and file input with the policy, headless Chrome | frame strips looked at: three of the person's clips, a vrma squat, a vrma spin, a vrma greeting (topples it; it gets back up and the clip ends) and a walk bvh made in code; the person kept beside the robot as it steps; 60 frames a second (measured) |
 | getting back up on the G1 in node, real weights | on its actuators: down at 0.09 m and 93 degrees after a 0.6 m/s shove, standing at 0.792 m within 0.1 degree 5.5 s after getUp began, twice; after forward, backward and sideways falls it faces within 0.02 rad of where it faced; under the policy: a 2 m/s shove topples it, it is back at 0.767 m, balances 5 s and then catches a 1 m/s shove (research probe g1-get-up, measured) |
 | moves on the actuators alone, node | the whole wave holds from the stand keyframe (pelvis above 0.736 m) but topples it from a crouch, so the pages wave the arms only; a squat and the person's whole clips topple it; the clips with legs and waist held hold at 0.791 m (measured) |
 | the demo page's own checks, headless | actuators: shoved down to 0.074 m, back at 0.792 m by itself; policy: down to 0.158 m after a 2.5 m/s shove, back up and balancing at 0.766 m 8 s later (measured) |
@@ -217,9 +236,22 @@ The dog simulator's sixteen person clips on the G1, measured in node with the re
 | Crouch_Idle_Loop | 10.6 and 36 degrees | falls | 20.8 degrees |
 | Fixing_Kneeling | 16.2 and 68 degrees | falls | 31.6 degrees |
 
+Seven clips of a VRM animation motion pack (read locally, not shipped, as their terms ask) and a walk made in code as a bvh, on the G1 the same way, measured in node:
+
+| clip | pose fit, mean and worst body | policy | tracking, mean over 29 joints |
+|---|---|---|---|
+| squat, vrma | 3.6 and 35 degrees | stays up, pelvis down to 0.67 m | 7.8 degrees |
+| spin, vrma | 6.3 and 100 degrees | stays up | 7.8 degrees |
+| model pose, vrma | 4.7 and 64 degrees | stays up | 8.2 degrees |
+| show full body, vrma | 4.7 and 41 degrees | stays up | 8.5 degrees |
+| shoot, vrma | 3.3 and 39 degrees | stays up | 8.9 degrees |
+| peace sign, vrma | 7.2 and 62 degrees | stays up | 10.4 degrees |
+| greeting, vrma | 5.3 and 46 degrees | falls at 0.5 s | 40.3 degrees |
+| walk made in code, bvh | 3.2 and 13 degrees | stays up, pelvis down to 0.68 m | 6.0 degrees |
+
 ### Not verified by anything
 
-- Recorded motion is the dog simulator's sixteen clips only; no BVH, VRMA or motion capture clip has been read yet, no walking command or the 774 MB planner runs, and the low latency and v1.1 variants are untried. Crouching and kneeling clips topple the G1.
+- Recorded motion is the dog simulator's sixteen clips and seven vrma clips; no recorded motion capture bvh has been played (only one made in code), no walking command or the 774 MB planner runs, and the low latency and v1.1 variants are untried. Crouching and kneeling clips topple the G1.
 - On its actuators alone (no policy) the robot holds targets but does not balance; a shove topples it, and only the assisted get up stands it again.
 - Getting up uses an outside force on the pelvis that a real G1 does not have; no get up motion is learned or scripted.
 - A follower copies rotations, so a body with other proportions keeps its own limb lengths: its feet may slide or sink a little against the robot's; no foot contact is enforced. Only the dog simulator's GLB person has been looked at, no VRM.
