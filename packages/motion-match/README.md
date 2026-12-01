@@ -53,7 +53,7 @@ clips.dispose();
 
 ## Live example
 
-The demo page follows your speed and turn over a synthetic gait database and shows each transition: [hackbuild-motion/motion-match](https://hackbuild.github.io/hackbuild-motion/motion-match/). The suite runs it too: [hackbuild-suite motion match](https://hackbuild.github.io/hackbuild-suite/#/motion/motion-match).
+The demo page follows your speed and turn over a synthetic gait database and shows each transition: [hackbuild-motion/motion-match](https://hackbuild.github.io/hackbuild-motion/motion-match/). The suite runs it too: [hackbuild-suite motion match](https://hackbuild.github.io/hackbuild-suite/#/lib/motion-match).
 
 ## Concepts
 

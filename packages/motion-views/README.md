@@ -53,7 +53,7 @@ stage.gesture("wave");
 
 ## Live example
 
-The demo pages run each view on the placeholder body built in code: [character stage](https://hackbuild.github.io/hackbuild-motion/character-stage/), [avatar drop](https://hackbuild.github.io/hackbuild-motion/avatar-drop/) and [clip strip](https://hackbuild.github.io/hackbuild-motion/clip-strip/). The package page is [hackbuild-motion/motion-views](https://hackbuild.github.io/hackbuild-motion/motion-views/), and the suite's character screen runs on it: [hackbuild-suite character](https://hackbuild.github.io/hackbuild-suite/#/character).
+The demo pages run each view on the placeholder body built in code: [character stage](https://hackbuild.github.io/hackbuild-motion/character-stage/), [avatar drop](https://hackbuild.github.io/hackbuild-motion/avatar-drop/) and [clip strip](https://hackbuild.github.io/hackbuild-motion/clip-strip/). The package page is [hackbuild-motion/motion-views](https://hackbuild.github.io/hackbuild-motion/motion-views/), and the suite's character screen runs on it: [hackbuild-suite character](https://hackbuild.github.io/hackbuild-suite/#/apps/character).
 
 ## Concepts
 

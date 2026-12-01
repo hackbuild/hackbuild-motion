@@ -56,7 +56,7 @@ requestAnimationFrame(frame);
 
 ## Live example
 
-The demo page drives a dog of simple shapes from the network, with speed, turn, style and foot slide, on weights fetched from a URL you give or read from dropped files: [hackbuild-motion/motion-net](https://hackbuild.github.io/hackbuild-motion/motion-net/). The suite runs it too: [hackbuild-suite motion net](https://hackbuild.github.io/hackbuild-suite/#/motion/motion-net).
+The demo page drives a dog of simple shapes from the network, with speed, turn, style and foot slide, on weights fetched from a URL you give or read from dropped files: [hackbuild-motion/motion-net](https://hackbuild.github.io/hackbuild-motion/motion-net/). The suite runs it too: [hackbuild-suite motion net](https://hackbuild.github.io/hackbuild-suite/#/lib/motion-net).
 
 ## Concepts
 

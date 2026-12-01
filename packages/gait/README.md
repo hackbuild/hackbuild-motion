@@ -58,7 +58,7 @@ for (let frame = 0; frame < 120; frame++) {
 
 ## Live example
 
-The demo page drives a dog of simple shapes with gait choice, leg oscillators, posture springs, tail and ears: [hackbuild-motion/gait](https://hackbuild.github.io/hackbuild-motion/gait/). In the suite: [hackbuild-suite gait](https://hackbuild.github.io/hackbuild-suite/#/motion/gait).
+The demo page drives a dog of simple shapes with gait choice, leg oscillators, posture springs, tail and ears: [hackbuild-motion/gait](https://hackbuild.github.io/hackbuild-motion/gait/). In the suite: [hackbuild-suite gait](https://hackbuild.github.io/hackbuild-suite/#/lib/gait).
 
 ## Concepts
 

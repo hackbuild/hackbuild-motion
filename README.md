@@ -23,7 +23,7 @@ Published to npm under @hackbuild. Each package's README has its quick start; th
 | [`@hackbuild/environment`](packages/environment) | | lit scenes around a character: layouts as data, kit sets merged by material, HDRI or room light, key light shadow |
 | [`@hackbuild/lipsync`](packages/lipsync) | | viseme driver from speech timing events or audio level |
 | [`@hackbuild/live2d`](packages/live2d) | | Live2D Cubism 3+ models on a WebGL renderer written here: motions, expressions, physics, blink, breath, look and mouth; Live2D's Cubism Core loads from Live2D at run time |
-| [`@hackbuild/humanoid`](packages/humanoid) | | a physics humanoid: MuJoCo (loaded at run time) runs a robot from its MJCF, joint targets on its position actuators, a three.js view; the Unitree G1 from MuJoCo Menagerie |
+| [`@hackbuild/humanoid`](packages/humanoid) | | a physics humanoid: MuJoCo (loaded at run time) runs a robot from its MJCF, a three.js view, the Unitree G1; NVIDIA's GEAR-SONIC balances it while it holds a pose or plays a motion (weights at run time), and a VRM or GLB body follows it |
 | [`@hackbuild/motion-views`](packages/motion-views) | | CharacterStage, AvatarDrop and ClipStrip on hackbuild-ui, as Vue components and custom elements |
 | [`@hackbuild/bake`](packages/bake) | `hackbuild-bake` | GLB optimize, clip packs, assets.lock.json; CLI and wasm |
 

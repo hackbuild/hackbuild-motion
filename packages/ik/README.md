@@ -51,7 +51,7 @@ console.log(`yaw ${look.yaw.toFixed(2)} rad, pitch ${look.pitch.toFixed(2)} rad,
 
 ## Live example
 
-The demo page solves a two bone arm and leg, a FABRIK and CCD chain, a clamped head look at and a locked foot: [hackbuild-motion/ik](https://hackbuild.github.io/hackbuild-motion/ik/). The suite's motion tool runs the same solvers: [hackbuild-suite ik](https://hackbuild.github.io/hackbuild-suite/#/motion/ik).
+The demo page solves a two bone arm and leg, a FABRIK and CCD chain, a clamped head look at and a locked foot: [hackbuild-motion/ik](https://hackbuild.github.io/hackbuild-motion/ik/). The suite's motion tool runs the same solvers: [hackbuild-suite ik](https://hackbuild.github.io/hackbuild-suite/#/lib/ik).
 
 ## Concepts
 

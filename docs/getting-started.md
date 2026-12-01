@@ -16,6 +16,12 @@ A humanoid on a three.js stage needs the avatar, its host and three:
 npm install @hackbuild/avatar @hackbuild/avatar-host three
 ```
 
+A robot that balances in physics needs the humanoid package and three; MuJoCo, onnxruntime-web and the policy weights load at run time:
+
+```sh
+npm install @hackbuild/humanoid three
+```
+
 Every package is ESM only and MIT. three.js and the VRM and MMD loaders are peers: you install the version you use, and a package's `/three` subpath works with it. Each package README lists its peers and its subpaths.
 
 ## your first program

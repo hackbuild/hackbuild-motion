@@ -55,7 +55,7 @@ console.log(face.aa?.binds, face.blink?.source);
 
 ## Live example
 
-The retarget demo page maps a BVH rig and your own dropped file with this package: [hackbuild-motion/retarget](https://hackbuild.github.io/hackbuild-motion/retarget/). The package page shows how it works: [hackbuild-motion/rig](https://hackbuild.github.io/hackbuild-motion/rig/). In the suite: [hackbuild-suite retarget](https://hackbuild.github.io/hackbuild-suite/#/motion/retarget).
+The retarget demo page maps a BVH rig and your own dropped file with this package: [hackbuild-motion/retarget](https://hackbuild.github.io/hackbuild-motion/retarget/). The package page shows how it works: [hackbuild-motion/rig](https://hackbuild.github.io/hackbuild-motion/rig/). In the suite: [hackbuild-suite retarget](https://hackbuild.github.io/hackbuild-suite/#/lib/retarget).
 
 ## Concepts
 

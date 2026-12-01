@@ -55,7 +55,7 @@ input.onchange = async () => {
 
 ## Live example
 
-The demo page shows the placeholder or a VRM, GLB or FBX you drop, with the follow camera and the pause rules: [hackbuild-motion/avatar-host](https://hackbuild.github.io/hackbuild-motion/avatar-host/). The suite's avatar screen runs on this stage: [hackbuild-suite avatar](https://hackbuild.github.io/hackbuild-suite/#/motion/avatar).
+The demo page shows the placeholder or a VRM, GLB or FBX you drop, with the follow camera and the pause rules: [hackbuild-motion/avatar-host](https://hackbuild.github.io/hackbuild-motion/avatar-host/). The suite's avatar screen runs on this stage: [hackbuild-suite avatar](https://hackbuild.github.io/hackbuild-suite/#/lib/avatar).
 
 ## Concepts
 

@@ -52,7 +52,7 @@ for (let t = 0; t <= 1; t += 1 / 30) {
 
 ## Live example
 
-The demo page drives a 2D face from the system voice, timed text, the bellows voice and audio level: [hackbuild-motion/lipsync](https://hackbuild.github.io/hackbuild-motion/lipsync/). The suite's lip sync screen: [hackbuild-suite lipsync](https://hackbuild.github.io/hackbuild-suite/#/motion/lipsync).
+The demo page drives a 2D face from the system voice, timed text, the bellows voice and audio level: [hackbuild-motion/lipsync](https://hackbuild.github.io/hackbuild-motion/lipsync/). The suite's lip sync screen: [hackbuild-suite lipsync](https://hackbuild.github.io/hackbuild-suite/#/lib/lipsync).
 
 ## Concepts
 

@@ -43,6 +43,8 @@ input.addEventListener("change", async () => {
 
 The demo page opens a model you drop or link, with its expressions, motions, framing and mouth: [hackbuild-motion/live2d](https://hackbuild.github.io/hackbuild-motion/live2d/). No model ships with it, since Live2D's sample models carry Live2D's own licence.
 
+In the suite the character app opens a Live2D model in its stage, its mouth on the speech: [hackbuild-suite character](https://hackbuild.github.io/hackbuild-suite/#/apps/character).
+
 ## Concepts
 
 ### the files

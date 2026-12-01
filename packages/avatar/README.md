@@ -60,7 +60,7 @@ input.onchange = async () => {
 
 ## Live example
 
-The demo page loads a VRM, GLB or FBX you drop and shows the rig mapping, T pose fix, material repair, clips and the head hider: [hackbuild-motion/avatar](https://hackbuild.github.io/hackbuild-motion/avatar/). The suite's avatar screen runs on this package: [hackbuild-suite avatar](https://hackbuild.github.io/hackbuild-suite/#/motion/avatar).
+The demo page loads a VRM, GLB or FBX you drop and shows the rig mapping, T pose fix, material repair, clips and the head hider: [hackbuild-motion/avatar](https://hackbuild.github.io/hackbuild-motion/avatar/). The suite's avatar screen runs on this package: [hackbuild-suite avatar](https://hackbuild.github.io/hackbuild-suite/#/lib/avatar).
 
 ## Concepts
 

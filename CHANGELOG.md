@@ -4,6 +4,19 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Patch releases for the single file builds and docs, 2026-11-30
+
+- rig 0.1.3, organic 0.1.3, environment 0.1.3, gait 0.1.4, ik 0.1.4,
+  presence 0.1.4, avatar 0.1.7, retarget 0.1.4, avatar-host 0.1.9 and
+  motion-views 0.1.8 carry the single file build's THREE check and the
+  README rows that say how to set THREE (docs/concepts.md); lipsync 0.1.5
+  moves its rig pin. No module code changed.
+- READMEs link the suite's current pages (`#/lib/<id>`, `#/apps/<name>`,
+  `#/recipes/...`) in place of the old bench routes that redirect there.
+- humanoid's README, the root README and getting started describe the
+  policy, moving references and the body follower; the demo page squats
+  and waves with the policy, and its own check plays a squat.
+
 ### Moving references for the balance policy, 2026-11-30
 
 - humanoid 0.4.0: `SonicDriver.play(motion)` feeds the encoder a motion's

@@ -55,7 +55,7 @@ input.onchange = async () => {
 
 ## Live example
 
-The demo page plays a BVH walk recorded on another rig, in centimeters, on the normalized humanoid, and takes your own file: [hackbuild-motion/retarget](https://hackbuild.github.io/hackbuild-motion/retarget/). The suite runs it too: [hackbuild-suite retarget](https://hackbuild.github.io/hackbuild-suite/#/motion/retarget).
+The demo page plays a BVH walk recorded on another rig, in centimeters, on the normalized humanoid, and takes your own file: [hackbuild-motion/retarget](https://hackbuild.github.io/hackbuild-motion/retarget/). The suite runs it too: [hackbuild-suite retarget](https://hackbuild.github.io/hackbuild-suite/#/lib/retarget).
 
 ## Concepts
 

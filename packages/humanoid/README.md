@@ -1,6 +1,6 @@
 # @hackbuild/humanoid
 
-Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files, NVIDIA's GEAR-SONIC policy balances the Unitree G1, and you pose it, shove it and draw it.
+Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files, NVIDIA's GEAR-SONIC policy balances the Unitree G1 while it holds a pose or plays a motion, and a humanoid body you load follows it.
 
 [![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 7.5 kB measured](https://img.shields.io/badge/gzip-7.5%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
@@ -12,6 +12,8 @@ Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files
 - Draws it in three.js from the `./three` subpath: one mesh per visible geom, MuJoCo's meshes shared, turned from MuJoCo's z up into y up with the robot facing +Z.
 - Names the Unitree G1 (29 joints) from MuJoCo Menagerie, pinned to one commit, as a ready robot; its files load from GitHub at run time.
 - Runs GEAR-SONIC, NVIDIA's whole body controller for the G1, from the `./sonic` subpath: an encoder and a decoder 50 times a second through onnxruntime-web and a PD loop at every MuJoCo step, so the G1 stands, holds a crouch or a raised arm, and steps to catch a shove. The weights load from Hugging Face at run time.
+- Plays moving references under the policy: a squat, a wave, or any function from time to joint angles, read ten frames ahead so it arrives with no lag.
+- Puts a humanoid body on the robot from the `./three` subpath: a VRM or GLB with VRM 1.0 bone names follows the G1 bone by bone, its hips travelling with the pelvis.
 
 ## Install
 
@@ -55,7 +57,7 @@ renderer.setAnimationLoop(() => (robot.step(1 / 60), view.update(), renderer.ren
 
 ## Live example
 
-The demo page loads MuJoCo and the G1 when you press load, then stands it, crouches it, raises an arm and shoves it: [hackbuild-motion/humanoid](https://hackbuild.github.io/hackbuild-motion/humanoid/).
+The demo page loads MuJoCo and the G1 when you press load, then stands it, crouches it, raises an arm and shoves it; with the policy it also squats and waves: [hackbuild-motion/humanoid](https://hackbuild.github.io/hackbuild-motion/humanoid/). In the suite the dog simulator's person follows it: [hackbuild-suite humanoid](https://hackbuild.github.io/hackbuild-suite/#/lib/humanoid).
 
 ## Concepts
 
@@ -143,7 +145,7 @@ The full reference is in [docs/api/humanoid](../../docs/api/humanoid/README.md).
 
 ## Works with
 
-- [@hackbuild/avatar](../avatar/README.md) loads the VRM a later release will move with the robot's bodies.
+- [@hackbuild/avatar](../avatar/README.md) loads the VRM or GLB body that `BodyFollow` moves with the robot.
 - [@hackbuild/environment](../environment/README.md) gives the robot a lit set to stand in.
 
 ## Changelog and licences

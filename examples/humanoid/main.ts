@@ -1,5 +1,5 @@
 import { G1, Humanoid, fetchModel, loadMujoco } from "@hackbuild/humanoid";
-import { G1_SONIC, SONIC, SONIC_JOINTS, Sonic, type SonicDriver } from "@hackbuild/humanoid/sonic";
+import { G1_SONIC, SONIC, SONIC_JOINTS, Sonic, squat, wave, type SonicDriver } from "@hackbuild/humanoid/sonic";
 import { HumanoidView } from "@hackbuild/humanoid/three";
 import { stage } from "../shared/scene.js";
 import { $, FrameTimer, auto, check, finish, mb, params, readout, result, sleep, status } from "../shared/ui.js";
@@ -12,7 +12,9 @@ $("#controls").innerHTML = `
 <button class="hb-btn" id="stand" disabled>stand</button>
 <button class="hb-btn" id="crouch" disabled>crouch</button>
 <button class="hb-btn" id="arm" disabled>raise an arm</button>
-<button class="hb-btn" id="push" disabled>shove it</button>`;
+<button class="hb-btn" id="push" disabled>shove it</button>
+<button class="hb-btn" id="squat" hidden>squat</button>
+<button class="hb-btn" id="wave" hidden>wave</button>`;
 const loads = [$("#policy"), $("#load")] as HTMLButtonElement[];
 const buttons = ["stand", "crouch", "arm", "push"].map((id) => $(`#${id}`) as HTMLButtonElement);
 const { renderer, scene, camera, controls } = stage([0, 0.7, 0], 1.9);
@@ -56,6 +58,8 @@ async function open(withPolicy: boolean) {
       policyMs = Math.round(performance.now() - t2);
     } else sim.reset(G1.keyframe);
     robot = sim;
+    // moving references need the policy to balance them
+    for (const id of ["squat", "wave"]) ($(`#${id}`) as HTMLButtonElement).hidden = !withPolicy;
     view = new HumanoidView(sim);
     scene.add(view.root);
     for (const b of buttons) b.disabled = false;
@@ -80,6 +84,9 @@ $("#stand").addEventListener("click", () => {
 $("#crouch").addEventListener("click", () => (driver ? (driver.reference = pose(SONIC_JOINTS.defaults, CROUCH_POLICY)) : robot?.moveTo(CROUCH, 0.8)));
 $("#arm").addEventListener("click", () => (driver ? (driver.reference = pose(driver.reference, ARM)) : robot?.moveTo(ARM, 0.8)));
 $("#push").addEventListener("click", () => robot?.push(driver ? 1 : 0.6, 0));
+// a motion the encoder reads ten frames ahead; stand, crouch or an arm ends it
+$("#squat").addEventListener("click", () => driver?.play(squat()));
+$("#wave").addEventListener("click", () => driver?.play(wave()));
 
 let last = performance.now();
 function frame(now: number) {
@@ -127,6 +134,17 @@ if (auto) {
     Object.assign(r.numbers, timer.numbers(), { "standing pelvis m (measured)": stood, "pelvis 4 s after a 1 m/s shove (measured)": after, "policy ms a tick (measured)": (driver as SonicDriver | null)?.inferenceMs ?? 0 });
     const ok = stood > 0.7 && after > 0.7;
     check(r, "humanoid: the balance policy stands the g1 and takes a shove", ok ? "pass" : "fail", `pelvis ${stood.toFixed(3)}, then ${after.toFixed(3)} m after the shove`);
-    finish(r, ok ? "pass" : "fail");
+    // a squat as a moving reference: one 3 s squat, down and back up, still standing
+    (driver as SonicDriver | null)?.play(squat());
+    let low = Infinity;
+    for (let i = 0; i < 32; i++) {
+      await sleep(100);
+      low = Math.min(low, rb.pose("pelvis")!.pos[2]);
+    }
+    const back = rb.pose("pelvis")!.pos[2];
+    Object.assign(r.numbers, { "lowest pelvis in a squat m (measured)": low, "pelvis after the squat m (measured)": back });
+    const squatted = low < 0.72 && low > 0.55 && back > 0.7;
+    check(r, "humanoid: the policy plays a squat as a moving reference", squatted ? "pass" : "fail", `pelvis down to ${low.toFixed(3)}, back at ${back.toFixed(3)} m`);
+    finish(r, ok && squatted ? "pass" : "fail");
   }
 }
