@@ -267,6 +267,19 @@ interface MujocoOptions {
 Options for loadMujoco.
 
 ```ts
+class Pace {
+  constructor(window?: number);
+  lost: number;
+  readonly window: number;
+  readonly share: number;
+  add(asked: number, dropped: number): void;
+  reset(): void;
+}
+```
+
+How much of the time a clocked loop was asked to run it ran.
+
+```ts
 interface Pose {
   pos: [number, number, number];
   quat: [number, number, number, number];
@@ -402,6 +415,7 @@ The deployment's joint tables, each in the model's joint order (`G1.joints`).
 class SonicDriver {
   constructor(sonic: Sonic, sim: Humanoid);
   inferenceMs: number;
+  readonly pace: Pace;
   readonly sim: Humanoid;
   readonly gettingUp: boolean;
   readonly motionTime: number;

@@ -4,6 +4,14 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### The driver says when it runs slower than real time, 2026-12-01
+
+- humanoid 0.7.0: `SonicDriver.pace` (a `Pace`, also exported) counts
+  the time `advance` drops over its 0.1 s carry when inference outruns
+  the frames: `share`, the part of the asked time that ran over about
+  the last 2 s, and `lost`, the seconds dropped. The README's retarget
+  path (bvh and vrma clips on the G1) ships with it.
+
 ### Recorded clips onto a body by your own clock, 2026-12-01
 
 - retarget 0.2.0: `poseFrame(clip, scene, frame)` in `/three` puts one

@@ -16,6 +16,7 @@
  */
 
 import { G1 } from "./g1.js";
+import { Pace } from "./pace.js";
 import { HumanoidError } from "./runtime.js";
 import type { Humanoid } from "./sim.js";
 import { SonicHistory, anchorSix, encoderInput, intoBody, type SonicState } from "./sonic-obs.js";
@@ -140,6 +141,11 @@ export class SonicDriver {
   private lifting = false;
   /** Milliseconds the last tick's inference took (measured). */
   inferenceMs = 0;
+  /**
+   * The share of the time given to {@link advance} that ran: under 1 when inference outruns the
+   * frames and time over the 0.1 s carry is dropped, so the robot moves slower than real time.
+   */
+  readonly pace = new Pace();
   private adr: { qpos: number; qvel: number }[];
   private act: number[];
   private history = new SonicHistory();
@@ -304,7 +310,10 @@ export class SonicDriver {
   async advance(seconds: number): Promise<number> {
     if (this.sim.disposed) return 0;
     const per = 1 / SONIC.hz;
-    this.carry = Math.min(this.carry + (Number.isFinite(seconds) ? Math.max(0, seconds) : 0), 0.1);
+    const asked = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+    const over = Math.max(0, this.carry + asked - 0.1);
+    this.carry = Math.min(this.carry + asked, 0.1);
+    this.pace.add(asked, over);
     if (this.busy) return 0;
     this.busy = true;
     try {

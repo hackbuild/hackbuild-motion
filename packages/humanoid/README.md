@@ -2,7 +2,7 @@
 
 Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files, NVIDIA's GEAR-SONIC policy balances the Unitree G1 while it holds a pose or plays a motion, and a humanoid body you load follows it, or leads it: a person's clip read as the robot's angles.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 11.3 kB measured](https://img.shields.io/badge/gzip-11.3%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 11.8 kB measured](https://img.shields.io/badge/gzip-11.8%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 ## What it does
 
@@ -155,11 +155,12 @@ The policy holds no root command, so clips play in place, though under some, wal
 | [`Kinematics`](../../docs/api/humanoid/index.md#kinematics) | orientation only kinematics of a model's hinges, and a chain solver inside their ranges |
 | [`motionFromFrames`](../../docs/api/humanoid/sonic.md#motionfromframes) | a motion from frames of joint angles, looping or held, eased in |
 | [`Sonic`](../../docs/api/humanoid/sonic.md#sonic) | load the GEAR-SONIC policy, from `@hackbuild/humanoid/sonic` |
-| [`SonicDriver`](../../docs/api/humanoid/sonic.md#sonicdriver) | run it on a G1: advance, reference, play, stop, getUp, reset |
+| [`SonicDriver`](../../docs/api/humanoid/sonic.md#sonicdriver) | run it on a G1: advance, reference, play, stop, getUp, reset, and `pace`, the share of real time it runs |
 | [`squat`](../../docs/api/humanoid/sonic.md#squat), [`wave`](../../docs/api/humanoid/sonic.md#wave) | moving references for the G1, from `@hackbuild/humanoid/sonic` |
 | [`referenceFrames`](../../docs/api/humanoid/sonic.md#referenceframes) | the ten frames the encoder reads from a motion at a time |
 | [`G1_SONIC`](../../docs/api/humanoid/sonic.md#g1_sonic) | the G1 deploy model the policy runs on: url, asset host, licence |
 | [`SONIC_JOINTS`](../../docs/api/humanoid/sonic.md#sonic_joints) | standing angles, gains, torque limits, action scale and policy order per joint |
+| [`Pace`](../../docs/api/humanoid/index.md#pace) | the share of asked time a clocked loop ran, and the seconds it dropped |
 | [`HumanoidError`](../../docs/api/humanoid/index.md#humanoiderror) | a model or runtime this package cannot open, with the reason |
 
 The full reference is in [docs/api/humanoid](../../docs/api/humanoid/README.md).
@@ -170,7 +171,7 @@ The full reference is in [docs/api/humanoid](../../docs/api/humanoid/README.md).
 |---|---|---|
 | MuJoCo | WebAssembly, a network fetch or the installed package | 206 ms to load from a local copy in headless Chrome on an Apple M1 (measured) |
 | stepping | nothing more | 0.084 ms per 2 ms step for the G1, about 24 times real time (measured) |
-| the policy | onnxruntime-web on wasm, one thread | 5.7 ms a 20 ms tick in headless Chrome on an Apple M1 (measured) |
+| the policy | onnxruntime-web on wasm, one thread | 5.7 ms a 20 ms tick in headless Chrome on an Apple M1 (measured); where inference outruns the frames the driver drops time over its 0.1 s carry and `driver.pace.share` falls under 1 |
 | drawing | three.js 0.186 or later, WebGL | the G1 draws 35 meshes |
 | single file build | `dist/humanoid.iife.js` | `HackbuildHumanoid` global with [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page; MuJoCo still loads from its URL |
 
@@ -262,8 +263,8 @@ Seven clips of a VRM animation motion pack (read locally, not shipped, as their 
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 11,295 bytes | 11,859 bytes |
-| `dist/humanoid.iife.js` (single file build) | 22,839 bytes | 23,980 bytes |
+| `dist/index.js` (main entry, imports external) | 11,756 bytes | 12,343 bytes |
+| `dist/humanoid.iife.js` (single file build) | 23,394 bytes | 24,563 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

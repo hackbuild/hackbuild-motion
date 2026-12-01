@@ -109,6 +109,7 @@ new SonicDriver(sonic, sim): SonicDriver;
 | Property | Modifier | Type | Default value | Description |
 | ------ | ------ | ------ | ------ | ------ |
 | <a id="property-inferencems"></a> `inferenceMs` | `public` | `number` | `0` | Milliseconds the last tick's inference took (measured). |
+| <a id="property-pace"></a> `pace` | `readonly` | [`Pace`](index.md#pace) | `...` | The share of the time given to [advance](#advance) that ran: under 1 when inference outruns the frames and time over the 0.1 s carry is dropped, so the robot moves slower than real time. |
 | <a id="property-sim"></a> `sim` | `readonly` | [`Humanoid`](index.md#humanoid) | `undefined` | - |
 
 #### Accessors

@@ -93,6 +93,14 @@ describe("driver", () => {
     expect(sim.time).toBeCloseTo(0.04);
     for (let j = 0; j < 29; j++) expect(Math.abs(sim.targets[j]!)).toBeLessThanOrEqual(SONIC_JOINTS.effort[j]! + 1e-9);
     expect(driver.inferenceMs).toBeGreaterThanOrEqual(0);
+    expect(driver.pace.share).toBe(1);
+    // a frame of 0.3 s on the 10 ms carried runs the 0.1 s the carry holds and drops the other 0.21 s
+    const before = sim.time;
+    await driver.advance(0.3);
+    expect(sim.time - before).toBeCloseTo(0.1, 6);
+    expect(driver.pace.lost).toBeCloseTo(0.21, 9);
+    const k = Math.exp(-0.3 / driver.pace.window); // the 0.05 s asked before, weighed down
+    expect(driver.pace.share).toBeCloseTo((0.05 * k + 0.09) / (0.05 * k + 0.3), 9);
     sim.dispose();
   });
 
@@ -129,6 +137,10 @@ describe("driver", () => {
     await new Promise((r) => setTimeout(r, 0));
     // time given while the tick runs is kept, not dropped
     expect(await driver.advance(0.02)).toBe(0);
+    expect(driver.pace.lost).toBe(0);
+    // over the carry while the tick runs: 0.04 s held, 0.1 s more, so 0.04 s dropped
+    expect(await driver.advance(0.1)).toBe(0);
+    expect(driver.pace.lost).toBeCloseTo(0.04, 9);
     driver.reset();
     gates.shift()!();
     await run;

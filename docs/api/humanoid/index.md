@@ -568,6 +568,88 @@ The rotation a chain's bodies add on top of the rotation of the body above them,
 
 `Q`
 
+***
+
+### Pace
+
+How much of the time a clocked loop was asked to run it ran. A loop that carries at most a cap of
+time (the driver's 0.1 s) drops what is over the cap when its work outruns the frames, and then
+runs slower than real time; `share` says by how much, over about the last `window` seconds asked.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Pace(window?): Pace;
+```
+
+`window`: the seconds asked over which `share` is weighed (default 2).
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `window?` | `number` | `2` |
+
+###### Returns
+
+[`Pace`](#pace)
+
+#### Properties
+
+| Property | Modifier | Type | Default value | Description |
+| ------ | ------ | ------ | ------ | ------ |
+| <a id="property-lost"></a> `lost` | `public` | `number` | `0` | Seconds dropped in all, since the last reset. |
+| <a id="property-window"></a> `window` | `readonly` | `number` | `2` | - |
+
+#### Accessors
+
+##### share
+
+###### Get Signature
+
+```ts
+get share(): number;
+```
+
+The share of asked time that ran, 0 to 1, weighed toward the last `window` seconds; 1 before any.
+
+###### Returns
+
+`number`
+
+#### Methods
+
+##### add()
+
+```ts
+add(asked, dropped): void;
+```
+
+Counts `asked` seconds, of which `dropped` were not run (0 to `asked`).
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `asked` | `number` |
+| `dropped` | `number` |
+
+###### Returns
+
+`void`
+
+##### reset()
+
+```ts
+reset(): void;
+```
+
+###### Returns
+
+`void`
+
 ## Interfaces
 
 ### FollowMap
