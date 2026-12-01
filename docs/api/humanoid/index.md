@@ -355,6 +355,20 @@ new HumanoidError(message): HumanoidError;
 
 ## Interfaces
 
+### FollowMap
+
+Robot bodies to humanoid bones (VRM 1.0 names), and the segments posed to the robot's zero pose first.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-bones"></a> `bones` | `Record`\<`string`, `string`\> | Humanoid bone to the robot body whose rotation it copies, parents before children. |
+| <a id="property-root"></a> `root` | `string` | The bone that travels with the robot; it must be in `bones`. |
+| <a id="property-segments"></a> `segments` | `object`[] | Bones turned once, before following, so the segment from `bone` to `child` points as the robot's segment from body `from` to body `to` does at qpos0: a T pose's arms come down to a robot's arms at its sides. Parents before children. |
+
+***
+
 ### MjData
 
 A model's state; the arrays are views on the wasm heap, live after each step.
@@ -397,6 +411,9 @@ A compiled model: sizes, options and the arrays this library reads.
 | <a id="property-actuator_biastype"></a> `actuator_biastype` | `Int32Array` | Each actuator's bias: 0 none (a motor), 1 affine (a position or velocity servo). |
 | <a id="property-actuator_trnid"></a> `actuator_trnid` | `Int32Array` | - |
 | <a id="property-actuator_trntype"></a> `actuator_trntype` | `Int32Array` | What each actuator moves: 0 a joint. |
+| <a id="property-body_parentid"></a> `body_parentid` | `Int32Array` | Each body's parent body; the world is body 0 and its own parent. |
+| <a id="property-body_pos"></a> `body_pos` | `Float64Array` | Each body's position in its parent's frame at qpos0, 3 per body. |
+| <a id="property-body_quat"></a> `body_quat` | `Float64Array` | Each body's orientation in its parent's frame at qpos0, [w, x, y, z] per body. |
 | <a id="property-geom_dataid"></a> `geom_dataid` | `Int32Array` | - |
 | <a id="property-geom_group"></a> `geom_group` | `Int32Array` | - |
 | <a id="property-geom_rgba"></a> `geom_rgba` | `Float32Array` | - |
@@ -653,6 +670,18 @@ The G1 from MuJoCo Menagerie, by URL, with its licence and download size.
 
 ***
 
+### G1\_FOLLOW
+
+```ts
+const G1_FOLLOW: FollowMap;
+```
+
+The Unitree G1, both models (MuJoCo Menagerie's and the gear-sonic deploy model share
+these body names). At its zero pose the legs hang straight, the arms hang at the sides and
+the forearms point forward, elbows at a right angle (measured).
+
+***
+
 ### MUJOCO\_LICENCE
 
 ```ts
@@ -777,3 +806,24 @@ The files one MJCF names, split into includes and the rest, joined onto its comp
 | ------ | ------ |
 | `files` | `string`[] |
 | `includes` | `string`[] |
+
+***
+
+### restPoses()
+
+```ts
+function restPoses(model): Pose[];
+```
+
+Every body's world pose at qpos0 (hinge and slide joints at their reference, a free root
+where the model places it), from the chain of body offsets. Body 0 is the world.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | `Pick`\<[`MjModel`](#mjmodel), `"nbody"` \| `"body_parentid"` \| `"body_pos"` \| `"body_quat"`\> |
+
+#### Returns
+
+[`Pose`](#pose-1)[]

@@ -31,6 +31,12 @@ export interface MjModel {
   jnt_qposadr: Int32Array;
   jnt_dofadr: Int32Array;
   jnt_bodyid: Int32Array;
+  /** Each body's parent body; the world is body 0 and its own parent. */
+  body_parentid: Int32Array;
+  /** Each body's position in its parent's frame at qpos0, 3 per body. */
+  body_pos: Float64Array;
+  /** Each body's orientation in its parent's frame at qpos0, [w, x, y, z] per body. */
+  body_quat: Float64Array;
   actuator_trnid: Int32Array;
   /** What each actuator moves: 0 a joint. */
   actuator_trntype: Int32Array;

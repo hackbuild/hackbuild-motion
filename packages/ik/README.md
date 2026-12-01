@@ -163,7 +163,7 @@ Not verified by anything:
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 49,950 bytes | 52,447 bytes |
 | `dist/wasm/ik_bg.wasm` | 32,703 bytes | 34,338 bytes |
-| `dist/ik.iife.js` (single file build) | 51,571 bytes | 54,149 bytes |
+| `dist/ik.iife.js` (single file build) | 51,675 bytes | 54,258 bytes |
 
 Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

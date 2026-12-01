@@ -2,7 +2,7 @@
 
 Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files, NVIDIA's GEAR-SONIC policy balances the Unitree G1, and you pose it, shove it and draw it.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 6.6 kB measured](https://img.shields.io/badge/gzip-6.6%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 7.5 kB measured](https://img.shields.io/badge/gzip-7.5%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 ## What it does
 
@@ -75,6 +75,25 @@ GEAR-SONIC turns a reference motion into a token (the encoder) and the token plu
 
 `Humanoid.open` compiles the files in MuJoCo's virtual file system. `targets` is the actuators' control array, a live view: for a position actuator it is the joint's target angle. `moveTo` eases the targets it names in over simulated time and leaves the others alone; a sudden jump can topple a robot that a ramp of half a second leaves standing. After writing `qpos` by hand, call `forward()` before reading poses; after `dispose()` the data's arrays must not be read (`disposed` says so). `step(seconds)` runs whole timesteps and carries the remainder, at most 0.1 s a call, so a slow frame does not run away. Poses come back in MuJoCo's frame: z up, meters, quaternions w x y z.
 
+### a body that follows
+
+`BodyFollow` in `/three` drives a humanoid body (a VRM or a GLB person with VRM 1.0 bone names, as `@hackbuild/avatar` loads one) from the robot. Once, it turns the body's limbs to the robot's zero pose, worked out from the model's body offsets without touching the running robot: a T pose's arms come down to the sides and the forearms point forward, as the G1's do at zero. Then each frame it gives every mapped bone the turn its robot body has made since that pose, and moves the hips with the pelvis, scaled to the body's hip height (`travel: false` keeps them in place). `G1_FOLLOW` maps the G1's bodies to the bones; another robot passes its own `map`. Bones the body lacks, bodies the robot lacks and segments that could not be posed are listed in `missing` and left as they are; `reset()` puts the body back as it was.
+
+```ts
+import { load } from "@hackbuild/avatar";
+import { loadAvatar } from "@hackbuild/avatar/three";
+import { BodyFollow } from "@hackbuild/humanoid/three";
+
+await load(); // the bone mapper's wasm
+const person = await loadAvatar("person.glb");
+person.root.position.x = 0.9; // beside the robot
+scene.add(person.root);
+const follow = new BodyFollow(robot, person);
+// each frame, after the robot steps
+follow.update();
+person.update(dt);
+```
+
 ## API overview
 
 | export | what it does |
@@ -86,6 +105,9 @@ GEAR-SONIC turns a reference motion into a token (the encoder) and the token plu
 | [`Humanoid`](../../docs/api/humanoid/index.md#humanoid) | step, reset, targets, moveTo, hold, push, poses, dispose |
 | [`G1`](../../docs/api/humanoid/index.md#g1) | the Unitree G1 from MuJoCo Menagerie: url, joints, keyframe, licence |
 | [`HumanoidView`](../../docs/api/humanoid/three.md#humanoidview) | the robot in three.js, from `@hackbuild/humanoid/three` |
+| [`BodyFollow`](../../docs/api/humanoid/three.md#bodyfollow) | a humanoid body that follows the robot, from `@hackbuild/humanoid/three` |
+| [`G1_FOLLOW`](../../docs/api/humanoid/index.md#g1_follow) | the G1's bodies mapped to humanoid bones, and the segments posed to its zero pose |
+| [`restPoses`](../../docs/api/humanoid/index.md#restposes) | every body's world pose at qpos0, from the model alone |
 | [`Sonic`](../../docs/api/humanoid/sonic.md#sonic) | load the GEAR-SONIC policy, from `@hackbuild/humanoid/sonic` |
 | [`SonicDriver`](../../docs/api/humanoid/sonic.md#sonicdriver) | run it on a G1: advance, reference, reset |
 | [`G1_SONIC`](../../docs/api/humanoid/sonic.md#g1_sonic) | the G1 deploy model the policy runs on: url, asset host, licence |
@@ -130,19 +152,21 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result |
 |---|---|
-| `npx vitest run packages/humanoid` | 18 of 18 tests pass: the 7 below; unnamed parts named by kind and index, a tendon actuator kept out of the joints, an ease leaving other targets and a controller's output alone, a NaN frame, quoted and commented references and cube faces, a mesh folder reached with `..`, a view after dispose; and for the policy the gains and action scale from motor armature, the policy joint order, gravity in the body frame, the anchor ignoring heading, the encoder and decoder layouts, ten ticks oldest first, a driver on a 29 joint model with a stand in runtime, the refusal of a robot without the G1's joints or with them on servos, and a reset or dispose landing while a tick awaits inference (counted) |
+| `npx vitest run packages/humanoid` | 25 of 25 tests pass: the 7 below; rest poses equal MuJoCo's at qpos0 through turned body frames; a T pose body posed to the robot's zero pose, then every follower segment pointing as the robot's does after hip, knee, shoulder, elbow, wrist, ankle and waist turns and a moved, turned pelvis, the hips, spine, a foot and a hand turned by their robot bodies' turns, the hips travelling at the body's scale, travel off, reset, missing bones and bodies listed, nothing after dispose; unnamed parts named by kind and index, a tendon actuator kept out of the joints, an ease leaving other targets and a controller's output alone, a NaN frame, quoted and commented references and cube faces, a mesh folder reached with `..`, a view after dispose; and for the policy the gains and action scale from motor armature, the policy joint order, gravity in the body frame, the anchor ignoring heading, the encoder and decoder layouts, ten ticks oldest first, a driver on a 29 joint model with a stand in runtime, the refusal of a robot without the G1's joints or with them on servos, and a reset or dispose landing while a tick awaits inference (counted) |
 | the 7 runtime and view tests | 7 of 7 tests pass on MuJoCo 4.0.1 in node: references and compiler directories, a dropped folder with an include and a missing mesh, compiling through the virtual files, names, uneven frames stepped at the timestep, a fall under gravity, a keyframe's pose and controls, an actuator reaching its target, an eased move, hold, a push, the compile error naming missing files, the three.js view's meshes and their motion (counted) |
 | the G1 from MuJoCo Menagerie in headless Chrome on an Apple M1 | MuJoCo loads in 206 ms, the G1's 36 files (19.7 MB) arrive in 886 ms with none missing, it compiles with 29 actuated joints and draws 35 meshes; on its stand keyframe the pelvis holds 0.792 m for 5 s; 0.084 ms per step (measured) |
 | the demo page's own check, headless, MuJoCo from jsDelivr | loads in 362 ms, the G1's files in 528 ms; it stands at 0.792 m and eases into a crouch at 0.671 m at 59.9 frames a second (measured) |
 | GEAR-SONIC on the deploy G1 in node, MuJoCo 4.0.1 and onnxruntime-web 1.23.2 | of seven guesses at the open layout details only one stands; with the tilt anchor it stands 30 s at 0.766 m within 1.1 degrees, steps 0.5 m to catch a 1.0 m/s shove and catches 1.5 m/s, where the position actuators alone fall at 0.3 m/s; it holds a crouch at 0.680 m and a raised arm; 2.6 to 4.5 ms a tick, 15 s simulated in 4.5 s (measured) |
 | the demo page's policy check, headless Chrome | MuJoCo in 332 ms, the deploy G1 in 527 ms, the policy in 3,368 ms; it stands at 0.766 m and is at 0.766 m 4 s after a 1 m/s shove, at 59.9 frames a second, 5.7 ms a tick (measured) |
+| `BodyFollow` on both real G1 models in node | after a crouch every follower segment points within 0.00 degrees of the robot's; the G1's thigh and upper arm segments start at the roll joint while their bones copy the yaw link a few centimetres away, so a hip yaw of 0.6 rad leaves the thigh 2.75 degrees off and a shoulder yaw of 1.0 rad the upper arm 1.85 degrees off (measured, research probe and review) |
+| `BodyFollow` with the dog simulator's person on the docs page, headless Chrome | the person stands beside the G1 and crouches, raises an arm, steps after a shove under the policy and falls with it on its actuators (frame strips looked at; the hips drop 0.918 to 0.774 m in the crouch, measured) |
 | crouches and shoves on the G1 in node | eased over 0.5 s or more, crouches from hips -0.2 to -0.6 radians all hold (pelvis 0.778 to 0.671 m); the same targets set at once topple it at two depths of five; a 0.3 m/s shove topples it (measured) |
 
 ### Not verified by anything
 
 - The policy tracks static poses only: no reference motion, walking command or the 774 MB planner runs, and the low latency and v1.1 variants are untried.
 - On its actuators alone (no policy) the robot holds targets but does not balance; a shove topples it.
-- No VRM follows the robot yet.
+- A follower copies rotations, so a body with other proportions keeps its own limb lengths: its feet may slide or sink a little against the robot's; no foot contact is enforced. Only the dog simulator's GLB person has been looked at, no VRM.
 - Robots other than the G1 and the test model are untried, and so are textures in MJCF.
 - Nobody has watched it at real frame rate in a visible browser; the checks are headless.
 
@@ -150,8 +174,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 6,576 bytes | 6,904 bytes |
-| `dist/humanoid.iife.js` (single file build) | 12,862 bytes | 13,505 bytes |
+| `dist/index.js` (main entry, imports external) | 7,502 bytes | 7,877 bytes |
+| `dist/humanoid.iife.js` (single file build) | 15,563 bytes | 16,341 bytes |
 
 Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

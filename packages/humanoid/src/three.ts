@@ -9,6 +9,7 @@
 
 import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, type Material } from "three";
 import type { Humanoid } from "./sim.js";
+import { TURN, type Forward } from "./frame.js";
 
 /** Options for {@link HumanoidView}. */
 export interface HumanoidViewOptions {
@@ -17,11 +18,10 @@ export interface HumanoidViewOptions {
   /** Draw plane geoms (the scene's floor). Default false: the page has its own. */
   floor?: boolean;
   /** The axis the robot faces in its model, turned to +Z. Default "x", as MuJoCo Menagerie's humanoids face. */
-  forward?: "x" | "-x" | "y" | "-y";
+  forward?: Forward;
 }
 
 const PLANE = 0, SPHERE = 2, CAPSULE = 3, ELLIPSOID = 4, CYLINDER = 5, BOX = 6, MESH = 7;
-const TURN = { x: -Math.PI / 2, "-x": Math.PI / 2, y: Math.PI, "-y": 0 } as const;
 
 /** A three.js group that follows a {@link Humanoid}; add `root` to a scene and call `update` after each step. */
 export class HumanoidView {
@@ -118,3 +118,6 @@ export class HumanoidView {
     this.meshes = [];
   }
 }
+
+export { BodyFollow, type BodyFollowOptions, type FollowBody } from "./follow-three.js";
+export type { Forward } from "./frame.js";

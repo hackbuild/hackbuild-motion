@@ -5,7 +5,7 @@
   "packages": {
     "@hackbuild/avatar": {
       "main: dist/index.js bundled": 5627,
-      "dist/avatar.iife.js": 152656
+      "dist/avatar.iife.js": 152752
     },
     "@hackbuild/bake": {
       "main: dist/index.js bundled": 205156,
@@ -15,12 +15,12 @@
     "@hackbuild/gait": {
       "main: dist/index.js bundled": 59539,
       "dist/wasm/gait_bg.wasm": 39043,
-      "dist/gait.iife.js": 61421
+      "dist/gait.iife.js": 61515
     },
     "@hackbuild/ik": {
       "main: dist/index.js bundled": 49950,
       "dist/wasm/ik_bg.wasm": 32703,
-      "dist/ik.iife.js": 51571
+      "dist/ik.iife.js": 51675
     },
     "@hackbuild/lipsync": {
       "main: dist/index.js bundled": 6389,
@@ -43,37 +43,37 @@
     },
     "@hackbuild/presence": {
       "main: dist/index.js bundled": 11905,
-      "dist/presence.iife.js": 15269
+      "dist/presence.iife.js": 15366
     },
     "@hackbuild/retarget": {
       "main: dist/index.js bundled": 154668,
       "dist/wasm/retarget_bg.wasm": 111212,
-      "dist/retarget.iife.js": 185056
+      "dist/retarget.iife.js": 185152
     },
     "@hackbuild/rig": {
       "main: dist/index.js bundled": 89029,
       "dist/wasm/rig_bg.wasm": 57198,
-      "dist/rig.iife.js": 90127
+      "dist/rig.iife.js": 90229
     },
     "@hackbuild/avatar-host": {
       "main: dist/index.js bundled": 3840,
-      "dist/avatar-host.iife.js": 197702
+      "dist/avatar-host.iife.js": 197768
     },
     "@hackbuild/environment": {
       "main: dist/index.js bundled": 3211,
-      "dist/environment.iife.js": 35128
+      "dist/environment.iife.js": 35216
     },
     "@hackbuild/motion-views": {
       "main: dist/index.js bundled": 3266,
-      "dist/motion-views.iife.js": 222818
+      "dist/motion-views.iife.js": 222898
     },
     "@hackbuild/live2d": {
       "main: dist/index.js bundled": 16476,
       "dist/live2d.iife.js": 15633
     },
     "@hackbuild/humanoid": {
-      "main: dist/index.js bundled": 6576,
-      "dist/humanoid.iife.js": 12862
+      "main: dist/index.js bundled": 7502,
+      "dist/humanoid.iife.js": 15563
     }
   }
 }

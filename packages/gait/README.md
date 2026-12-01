@@ -177,7 +177,7 @@ Not verified by anything:
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 59,539 bytes | 62,515 bytes |
 | `dist/wasm/gait_bg.wasm` | 39,043 bytes | 40,995 bytes |
-| `dist/gait.iife.js` (single file build) | 61,421 bytes | 64,492 bytes |
+| `dist/gait.iife.js` (single file build) | 61,515 bytes | 64,590 bytes |
 
 Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

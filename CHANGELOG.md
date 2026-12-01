@@ -4,6 +4,16 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### A body that follows the robot, 2026-11-30
+
+- humanoid 0.3.0: `BodyFollow` in `/three` drives a humanoid body (VRM 1.0
+  bone names, as `@hackbuild/avatar` loads one) from the robot: the limbs
+  are first turned to the robot's zero pose, then each bone takes the turn
+  its robot body has made since, and the hips travel with the pelvis at the
+  body's scale. `G1_FOLLOW` maps the G1; `restPoses` gives every body's pose
+  at qpos0 from the model alone. The original bridge copied world
+  orientations onto local bones; this works in the body's root space.
+
 ### Single file builds and three.js, 2026-11-30
 
 - three 0.160 and later ship no classic script that sets a `THREE`

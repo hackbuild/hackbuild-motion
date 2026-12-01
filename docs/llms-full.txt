@@ -2842,10 +2842,26 @@ function filesFrom(list: Iterable<File>): Promise<ModelFiles>
 A robot from a file list: an `<input type="file" webkitdirectory>` keeps each file's path in the folder; loose files are keyed by name only, so a model whose meshes sit in a folder needs the folder picked.
 
 ```ts
+interface FollowMap {
+  bones: Record<string, string>;
+  root: string;
+  segments: { bone: string; child: string; from: string; to: string }[];
+}
+```
+
+Robot bodies to humanoid bones (VRM 1.0 names), and the segments posed to the robot's zero pose first.
+
+```ts
 const G1: { readonly bytes: 19666440; readonly joints: readonly ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint", "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint", "right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint", "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint", "waist_yaw_joint", "waist_roll_joint", "waist_pitch_joint", "left_shoulder_pitch_joint", "left_shoulder_roll_joint", "left_shoulder_yaw_joint", "left_elbow_joint", "left_wrist_roll_joint", "left_wrist_pitch_joint", "left_wrist_yaw_joint", "right_shoulder_pitch_joint", "right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint", "right_wrist_roll_joint", "right_wrist_pitch_joint", "right_wrist_yaw_joint"]; readonly keyframe: "stand"; readonly licence: "unitree g1 model and meshes from mujoco menagerie, bsd-3-clause, copyright unitree robotics. they load at run time and are not part of this library."; readonly name: "unitree g1, 29 joints"; readonly url: "https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/98a70c569c4c1b6da467a20012f766ee1f8dc521/unitree_g1/scene.xml" }
 ```
 
 The G1 from MuJoCo Menagerie, by URL, with its licence and download size.
+
+```ts
+const G1_FOLLOW: FollowMap
+```
+
+The Unitree G1, both models (MuJoCo Menagerie's and the gear-sonic deploy model share these body names).
 
 ```ts
 class Humanoid {
@@ -2914,6 +2930,9 @@ interface MjModel {
   actuator_biastype: Int32Array;
   actuator_trnid: Int32Array;
   actuator_trntype: Int32Array;
+  body_parentid: Int32Array;
+  body_pos: Float64Array;
+  body_quat: Float64Array;
   geom_dataid: Int32Array;
   geom_group: Int32Array;
   geom_rgba: Float32Array;
@@ -3027,6 +3046,12 @@ function referencedFiles(text: string, dirs?: { assetdir?: string; meshdir?: str
 ```
 
 The files one MJCF names, split into includes and the rest, joined onto its compiler's directories.
+
+```ts
+function restPoses(model: Pick<MjModel, "nbody" | "body_parentid" | "body_pos" | "body_quat">): Pose[]
+```
+
+Every body's world pose at qpos0 (hinge and slide joints at their reference, a free root where the model places it), from the chain of body offsets.
 
 ### @hackbuild/humanoid/sonic
 
@@ -3163,6 +3188,42 @@ A model order array (29) in the policy's order.
 ### @hackbuild/humanoid/three
 
 ```ts
+class BodyFollow {
+  constructor(sim: Humanoid, body: FollowBody, o?: BodyFollowOptions);
+  readonly missing: string[];
+  reset(): void;
+  update(): void;
+}
+```
+
+Drives a humanoid body from a Humanoid: call `update` after each step.
+
+```ts
+interface BodyFollowOptions {
+  forward?: Forward;
+  map?: FollowMap;
+  travel?: boolean;
+}
+```
+
+Options for BodyFollow.
+
+```ts
+interface FollowBody {
+  bones: Partial<Record<string, Object3D>>;
+  root: Object3D;
+}
+```
+
+A body to drive: its root and its bones by VRM 1.0 name, as `@hackbuild/avatar` loads one.
+
+```ts
+type Forward = "x" | "-x" | "y" | "-y"
+```
+
+The axis a robot faces in its model.
+
+```ts
 class HumanoidView {
   constructor(sim: Humanoid, o?: HumanoidViewOptions);
   readonly root: Group<Object3DEventMap>;
@@ -3177,7 +3238,7 @@ A three.js group that follows a Humanoid; add `root` to a scene and call `update
 ```ts
 interface HumanoidViewOptions {
   floor?: boolean;
-  forward?: "x" | "-x" | "y" | "-y";
+  forward?: Forward;
   groups?: number[];
 }
 ```
@@ -3208,6 +3269,23 @@ scene.add(view.root);
 // bend the knees through the position actuators, eased over 0.8 s
 robot.moveTo({ left_knee_joint: 0.6, right_knee_joint: 0.6, left_hip_pitch_joint: -0.3, right_hip_pitch_joint: -0.3 }, 0.8);
 renderer.setAnimationLoop(() => (robot.step(1 / 60), view.update(), renderer.render(scene, camera)));
+```
+
+### from the concepts
+
+```ts
+import { load } from "@hackbuild/avatar";
+import { loadAvatar } from "@hackbuild/avatar/three";
+import { BodyFollow } from "@hackbuild/humanoid/three";
+
+await load(); // the bone mapper's wasm
+const person = await loadAvatar("person.glb");
+person.root.position.x = 0.9; // beside the robot
+scene.add(person.root);
+const follow = new BodyFollow(robot, person);
+// each frame, after the robot steps
+follow.update();
+person.update(dt);
 ```
 
 ## Mistakes to avoid

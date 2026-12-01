@@ -157,7 +157,7 @@ Not verified by anything:
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 89,029 bytes | 93,480 bytes |
 | `dist/wasm/rig_bg.wasm` | 57,198 bytes | 60,057 bytes |
-| `dist/rig.iife.js` (single file build) | 90,127 bytes | 94,633 bytes |
+| `dist/rig.iife.js` (single file build) | 90,229 bytes | 94,740 bytes |
 
 Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
