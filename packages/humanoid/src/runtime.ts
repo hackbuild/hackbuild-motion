@@ -31,6 +31,14 @@ export interface MjModel {
   jnt_qposadr: Int32Array;
   jnt_dofadr: Int32Array;
   jnt_bodyid: Int32Array;
+  /** The reference configuration; a hinge turns its body by its angle minus this. */
+  qpos0: Float64Array;
+  /** Each joint's axis in its body's frame, 3 per joint. */
+  jnt_axis: Float64Array;
+  /** Each joint's range, lower and upper, used when `jnt_limited` is set. */
+  jnt_range: Float64Array;
+  /** Whether each joint's range applies. */
+  jnt_limited: Uint8Array;
   /** Each body's parent body; the world is body 0 and its own parent. */
   body_parentid: Int32Array;
   /** Each body's position in its parent's frame at qpos0, 3 per body. */

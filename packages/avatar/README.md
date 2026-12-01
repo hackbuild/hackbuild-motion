@@ -194,6 +194,6 @@ Not verified by anything:
 | `dist/index.js` (main entry, imports external) | 5,627 bytes | 5,908 bytes |
 | `dist/avatar.iife.js` (single file build) | 152,752 bytes | 160,389 bytes |
 
-Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
 5 percent from its row.

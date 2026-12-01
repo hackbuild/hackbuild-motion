@@ -13,6 +13,11 @@ export interface FollowMap {
    * to a robot's arms at its sides. Parents before children.
    */
   segments: { bone: string; child: string; from: string; to: string }[];
+  /**
+   * For reading a pose (PoseToRobot): a bone whose robot body should take its rotation from a
+   * bone further out, the first of the list the body has. A torso hangs from the top of the spine.
+   */
+  read?: Record<string, string[]>;
 }
 
 const side = (s: "left" | "right") => {
@@ -45,4 +50,5 @@ export const G1_FOLLOW: FollowMap = {
   bones: { hips: "pelvis", spine: "torso_link", ...L.bones, ...R.bones },
   root: "hips",
   segments: [...L.segments, ...R.segments],
+  read: { spine: ["upperChest", "chest", "spine"] },
 };

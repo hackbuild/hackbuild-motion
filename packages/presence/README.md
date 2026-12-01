@@ -170,6 +170,6 @@ Not verified by anything:
 | `dist/index.js` (main entry, imports external) | 11,905 bytes | 12,500 bytes |
 | `dist/presence.iife.js` (single file build) | 15,366 bytes | 16,134 bytes |
 
-Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
 5 percent from its row.

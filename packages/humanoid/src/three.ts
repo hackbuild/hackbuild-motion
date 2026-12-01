@@ -120,4 +120,5 @@ export class HumanoidView {
 }
 
 export { BodyFollow, type BodyFollowOptions, type FollowBody } from "./follow-three.js";
+export { PoseToRobot, type PoseToRobotOptions } from "./pose-three.js";
 export type { Forward } from "./frame.js";

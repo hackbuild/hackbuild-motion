@@ -4,6 +4,19 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### A person's clip played by the robot, 2026-12-01
+
+- humanoid 0.5.0: `PoseToRobot` in `/three` reads a humanoid body's pose as
+  robot joint angles, the inverse of `BodyFollow`, sharing its map and
+  calibration (`BodyLink`); `Kinematics` (orientation only, from the model,
+  with a damped chain solver inside joint ranges); `motionFromFrames` in
+  `/sonic`. On the deploy G1 with the real weights, thirteen of the dog
+  simulator's sixteen person clips play under the policy in place, the
+  dance within 5.3 degrees; crouching and kneeling clips topple it
+  (measured). The torso reads the top of the spine (`FollowMap.read`);
+  a looping clip's closing frame is dropped. The quaternion helpers moved
+  to quat.ts.
+
 ### Patch releases for the single file builds and docs, 2026-11-30
 
 - rig 0.1.3, organic 0.1.3, environment 0.1.3, gait 0.1.4, ik 0.1.4,

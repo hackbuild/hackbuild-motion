@@ -26,7 +26,7 @@ type Q = [number, number, number, number];
 
 export { G1_SONIC, SONIC, SONIC_JOINTS, toPolicyOrder } from "./sonic-tables.js";
 export { SonicHistory, anchorSix, encoderInput, intoBody, type SonicState } from "./sonic-obs.js";
-export { referenceFrames, squat, wave, type Motion, type ReferenceFrame, type SquatOptions, type WaveOptions } from "./sonic-motion.js";
+export { motionFromFrames, referenceFrames, squat, wave, type FramesOptions, type Motion, type ReferenceFrame, type SquatOptions, type WaveOptions } from "./sonic-motion.js";
 
 /** The parts of onnxruntime-web this library calls. */
 export interface Ort {

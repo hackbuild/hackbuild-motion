@@ -353,6 +353,128 @@ new HumanoidError(message): HumanoidError;
 
 `Error.constructor`
 
+***
+
+### Kinematics
+
+Orientation kinematics over a model's hinges; angles are indexed by joint.
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new Kinematics(model): Kinematics;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `model` | `Model` |
+
+###### Returns
+
+[`Kinematics`](#kinematics)
+
+#### Methods
+
+##### chain()
+
+```ts
+chain(from, to): number[] | null;
+```
+
+The hinge joints between body `from` (left out) and body `to` (kept), from the top down; null when `from` is not above `to`.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `from` | `number` |
+| `to` | `number` |
+
+###### Returns
+
+`number`[] \| `null`
+
+##### range()
+
+```ts
+range(joint): [number, number] | null;
+```
+
+The joint's range as [lower, upper], infinite when it has none; null for a joint that is not a hinge.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `joint` | `number` |
+
+###### Returns
+
+\[`number`, `number`\] \| `null`
+
+##### solve()
+
+```ts
+solve(
+   from, 
+   to, 
+   fromWorld, 
+   target, 
+   angles, 
+   iterations?
+): number;
+```
+
+Sets the chain's angles (in `angles`, by joint index, started from their values there) so body
+`to` turns to `target` in the world, given the world rotation of body `from`. Damped Gauss
+Newton on the rotation error, each step held inside the joints' ranges. Returns the angle left
+between the body and its target, radians. The error takes the short way round, so a hinge with
+more than pi of range asked for a turn more than pi from where it starts may stop at the near
+stop (the G1's hinges have less).
+
+###### Parameters
+
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `from` | `number` | `undefined` |
+| `to` | `number` | `undefined` |
+| `fromWorld` | readonly \[`number`, `number`, `number`, `number`\] | `undefined` |
+| `target` | readonly \[`number`, `number`, `number`, `number`\] | `undefined` |
+| `angles` | `Float64Array` | `undefined` |
+| `iterations?` | `number` | `20` |
+
+###### Returns
+
+`number`
+
+##### turn()
+
+```ts
+turn(
+   from, 
+   to, 
+   angles
+): Q;
+```
+
+The rotation a chain's bodies add on top of the rotation of the body above them, at these angles.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `from` | `number` |
+| `to` | `number` |
+| `angles` | `ArrayLike`\<`number`\> |
+
+###### Returns
+
+`Q`
+
 ## Interfaces
 
 ### FollowMap
@@ -364,6 +486,7 @@ Robot bodies to humanoid bones (VRM 1.0 names), and the segments posed to the ro
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-bones"></a> `bones` | `Record`\<`string`, `string`\> | Humanoid bone to the robot body whose rotation it copies, parents before children. |
+| <a id="property-read"></a> `read?` | `Record`\<`string`, `string`[]\> | For reading a pose (PoseToRobot): a bone whose robot body should take its rotation from a bone further out, the first of the list the body has. A torso hangs from the top of the spine. |
 | <a id="property-root"></a> `root` | `string` | The bone that travels with the robot; it must be in `bones`. |
 | <a id="property-segments"></a> `segments` | `object`[] | Bones turned once, before following, so the segment from `bone` to `child` points as the robot's segment from body `from` to body `to` does at qpos0: a T pose's arms come down to a robot's arms at its sides. Parents before children. |
 
@@ -419,9 +542,12 @@ A compiled model: sizes, options and the arrays this library reads.
 | <a id="property-geom_rgba"></a> `geom_rgba` | `Float32Array` | - |
 | <a id="property-geom_size"></a> `geom_size` | `Float64Array` | - |
 | <a id="property-geom_type"></a> `geom_type` | `Int32Array` | - |
+| <a id="property-jnt_axis"></a> `jnt_axis` | `Float64Array` | Each joint's axis in its body's frame, 3 per joint. |
 | <a id="property-jnt_bodyid"></a> `jnt_bodyid` | `Int32Array` | - |
 | <a id="property-jnt_dofadr"></a> `jnt_dofadr` | `Int32Array` | - |
+| <a id="property-jnt_limited"></a> `jnt_limited` | `Uint8Array` | Whether each joint's range applies. |
 | <a id="property-jnt_qposadr"></a> `jnt_qposadr` | `Int32Array` | - |
+| <a id="property-jnt_range"></a> `jnt_range` | `Float64Array` | Each joint's range, lower and upper, used when `jnt_limited` is set. |
 | <a id="property-jnt_type"></a> `jnt_type` | `Int32Array` | - |
 | <a id="property-mesh_face"></a> `mesh_face` | `Int32Array` | - |
 | <a id="property-mesh_faceadr"></a> `mesh_faceadr` | `Int32Array` | - |
@@ -444,6 +570,7 @@ A compiled model: sizes, options and the arrays this library reads.
 | <a id="property-nv"></a> `nv` | `number` | - |
 | <a id="property-opt"></a> `opt` | `object` | - |
 | `opt.timestep` | `number` | - |
+| <a id="property-qpos0"></a> `qpos0` | `Float64Array` | The reference configuration; a hinge turns its body by its angle minus this. |
 
 #### Methods
 

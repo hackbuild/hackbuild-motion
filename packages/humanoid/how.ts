@@ -9,6 +9,7 @@ const how: HowDoc = {
     "each frame runs whole timesteps of the model and carries the rest; targets go to the position actuators, a keyframe resets the pose, and the view moves one mesh per visible geom.",
     "nvidia's gear-sonic policy can drive the g1 instead: an encoder and a decoder 50 times a second turn a reference pose and the robot's recent state into joint targets, and a pd loop turns those into motor torques at every step, so it balances and catches a shove.",
     "the reference can move: a motion such as a squat or a wave is read ten frames ahead, 0.1 s apart, so the policy tracks it with no lag while it balances.",
+    "a humanoid body can lead it too: a person's pose is read as the robot's joint angles, so a dance clip played on a person becomes a motion the policy dances.",
     "a humanoid body can follow the robot: its limbs are first turned to the robot's zero pose, then each bone takes the turn its robot body has made since, and the hips move with the pelvis at the body's scale.",
   ],
   packages: ["@hackbuild/humanoid"],

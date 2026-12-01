@@ -338,6 +338,19 @@ Fills all ten ticks with one state and zero actions.
 
 ## Interfaces
 
+### FramesOptions
+
+Options for [motionFromFrames](#motionfromframes).
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-ease"></a> `ease?` | `number` | Seconds to ease in from the standing angles, so the reference does not jump. Default 0.6. |
+| <a id="property-loop"></a> `loop?` | `boolean` | Start again after the last frame. Default true; false holds the last frame. |
+
+***
+
 ### Ort
 
 The parts of onnxruntime-web this library calls.
@@ -622,6 +635,36 @@ Rotates world vector v into the frame of quaternion q (w x y z): R(q) transposed
 #### Returns
 
 \[`number`, `number`, `number`\]
+
+***
+
+### motionFromFrames()
+
+```ts
+function motionFromFrames(
+   frames, 
+   fps, 
+   o?
+): Motion;
+```
+
+A motion from frames of absolute joint angles (the model's joint order) sampled `fps` times a
+second, such as a clip read through PoseToRobot: linear between frames, looping or holding
+the last, and eased in from the standing angles over its first `ease` seconds. A looping clip
+sampled at both ends repeats its first frame at the end; that closing frame is dropped, so a loop
+lasts the clip's own length.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `frames` | readonly (readonly `number`[])[] |
+| `fps` | `number` |
+| `o?` | [`FramesOptions`](#framesoptions) |
+
+#### Returns
+
+[`Motion`](#motion)
 
 ***
 

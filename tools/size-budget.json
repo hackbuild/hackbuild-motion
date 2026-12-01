@@ -1,6 +1,6 @@
 {
   "about": "gzip level 9 bytes (measured) per published file; CI fails when a file moves more than 5 percent from its row. Rewrite with node tools/lint-packages.mjs --update-budget after a reviewed change.",
-  "measured": "2026-11-30",
+  "measured": "2026-12-01",
   "margin": 0.05,
   "packages": {
     "@hackbuild/avatar": {
@@ -72,8 +72,8 @@
       "dist/live2d.iife.js": 15633
     },
     "@hackbuild/humanoid": {
-      "main: dist/index.js bundled": 7502,
-      "dist/humanoid.iife.js": 17011
+      "main: dist/index.js bundled": 9468,
+      "dist/humanoid.iife.js": 20586
     }
   }
 }

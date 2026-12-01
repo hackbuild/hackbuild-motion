@@ -1,8 +1,8 @@
 # @hackbuild/humanoid
 
-Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files, NVIDIA's GEAR-SONIC policy balances the Unitree G1 while it holds a pose or plays a motion, and a humanoid body you load follows it.
+Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files, NVIDIA's GEAR-SONIC policy balances the Unitree G1 while it holds a pose or plays a motion, and a humanoid body you load follows it, or leads it: a person's clip read as the robot's angles.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 7.5 kB measured](https://img.shields.io/badge/gzip-7.5%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/humanoid)](https://www.npmjs.com/package/@hackbuild/humanoid) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 9.5 kB measured](https://img.shields.io/badge/gzip-9.5%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 ## What it does
 
@@ -14,6 +14,7 @@ Run a physics humanoid in the page: MuJoCo simulates a robot from its MJCF files
 - Runs GEAR-SONIC, NVIDIA's whole body controller for the G1, from the `./sonic` subpath: an encoder and a decoder 50 times a second through onnxruntime-web and a PD loop at every MuJoCo step, so the G1 stands, holds a crouch or a raised arm, and steps to catch a shove. The weights load from Hugging Face at run time.
 - Plays moving references under the policy: a squat, a wave, or any function from time to joint angles, read ten frames ahead so it arrives with no lag.
 - Puts a humanoid body on the robot from the `./three` subpath: a VRM or GLB with VRM 1.0 bone names follows the G1 bone by bone, its hips travelling with the pelvis.
+- Reads a humanoid body's pose as the robot's joint angles, the other way round: a clip played on a person becomes a motion the policy plays.
 
 ## Install
 
@@ -98,6 +99,22 @@ follow.update();
 person.update(dt);
 ```
 
+### a body that leads
+
+`PoseToRobot` in `/three` reads a humanoid body's pose as the robot's joint angles. It shares `BodyFollow`'s map and its calibration to the robot's zero pose, so make it with the body at rest, as loaded, and before a `BodyFollow` on the same body poses it. Each mapped bone's turn since that pose gives the rotation its robot body should have; from the pelvis outward each chain's hinges are solved to reach it (`Kinematics`, orientation only, read from the model), inside the joints' ranges and starting from the last read. `residual` says how far each body stayed from its bone, since the G1's wrists and shoulders turn less far than a person's. Read a clip frame by frame and `motionFromFrames` from `/sonic` makes a motion of it, eased in from the standing angles:
+
+```ts
+const reader = new PoseToRobot(robot, person); // the person at rest
+const frames = [];
+for (let f = 0; f < clip.frames; f++) {
+  clip.pose(person, f); // your clip player sets the bones
+  frames.push(reader.read());
+}
+driver.play(motionFromFrames(frames, clip.fps));
+```
+
+The policy holds no root command, so clips play in place, and very low ones (crouching, kneeling) topple it: the table under What is verified has the dog simulator's sixteen clips.
+
 ## API overview
 
 | export | what it does |
@@ -112,6 +129,9 @@ person.update(dt);
 | [`BodyFollow`](../../docs/api/humanoid/three.md#bodyfollow) | a humanoid body that follows the robot, from `@hackbuild/humanoid/three` |
 | [`G1_FOLLOW`](../../docs/api/humanoid/index.md#g1_follow) | the G1's bodies mapped to humanoid bones, and the segments posed to its zero pose |
 | [`restPoses`](../../docs/api/humanoid/index.md#restposes) | every body's world pose at qpos0, from the model alone |
+| [`PoseToRobot`](../../docs/api/humanoid/three.md#posetorobot) | a humanoid body's pose read as robot joint angles, from `@hackbuild/humanoid/three` |
+| [`Kinematics`](../../docs/api/humanoid/index.md#kinematics) | orientation only kinematics of a model's hinges, and a chain solver inside their ranges |
+| [`motionFromFrames`](../../docs/api/humanoid/sonic.md#motionfromframes) | a motion from frames of joint angles, looping or held, eased in |
 | [`Sonic`](../../docs/api/humanoid/sonic.md#sonic) | load the GEAR-SONIC policy, from `@hackbuild/humanoid/sonic` |
 | [`SonicDriver`](../../docs/api/humanoid/sonic.md#sonicdriver) | run it on a G1: advance, reference, play, stop, reset |
 | [`squat`](../../docs/api/humanoid/sonic.md#squat), [`wave`](../../docs/api/humanoid/sonic.md#wave) | moving references for the G1, from `@hackbuild/humanoid/sonic` |
@@ -158,7 +178,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result |
 |---|---|
-| `npx vitest run packages/humanoid` | 32 of 32 tests pass: squat and wave start at the standing angles, move only their joints and stay continuous; reference frames 0.1 s apart with velocities, one sided at 0; a playing motion feeding the encoder its next second, advancing a tick a tick, held by stop and ended by a new reference; play again, stop and reset while a tick awaits inference; a bad period or rate refused, the swing inside the elbow's range; the 7 below; rest poses equal MuJoCo's at qpos0 through turned body frames; a T pose body posed to the robot's zero pose, then every follower segment pointing as the robot's does after hip, knee, shoulder, elbow, wrist, ankle and waist turns and a moved, turned pelvis, the hips, spine, a foot and a hand turned by their robot bodies' turns, the hips travelling at the body's scale, travel off, reset, missing bones and bodies listed, nothing after dispose; unnamed parts named by kind and index, a tendon actuator kept out of the joints, an ease leaving other targets and a controller's output alone, a NaN frame, quoted and commented references and cube faces, a mesh folder reached with `..`, a view after dispose; and for the policy the gains and action scale from motor armature, the policy joint order, gravity in the body frame, the anchor ignoring heading, the encoder and decoder layouts, ten ticks oldest first, a driver on a 29 joint model with a stand in runtime, the refusal of a robot without the G1's joints or with them on servos, and a reset or dispose landing while a tick awaits inference (counted) |
+| `npx vitest run packages/humanoid` | 41 of 41 tests pass: the kinematics equal MuJoCo's rotations with two hinges on one body, turned frames and hinge references; the solver finds a chain's angles and stops a joint at its limit; a body the follower posed reads back as the robot's angles within 1e-4 rad; the torso reads the top of the spine; the reader leaves the body as found and lists what is missing; frames interpolate, loop (dropping a closing frame that repeats the first), hold and ease in; squat and wave start at the standing angles, move only their joints and stay continuous; reference frames 0.1 s apart with velocities, one sided at 0; a playing motion feeding the encoder its next second, advancing a tick a tick, held by stop and ended by a new reference; play again, stop and reset while a tick awaits inference; a bad period or rate refused, the swing inside the elbow's range; the 7 below; rest poses equal MuJoCo's at qpos0 through turned body frames; a T pose body posed to the robot's zero pose, then every follower segment pointing as the robot's does after hip, knee, shoulder, elbow, wrist, ankle and waist turns and a moved, turned pelvis, the hips, spine, a foot and a hand turned by their robot bodies' turns, the hips travelling at the body's scale, travel off, reset, missing bones and bodies listed, nothing after dispose; unnamed parts named by kind and index, a tendon actuator kept out of the joints, an ease leaving other targets and a controller's output alone, a NaN frame, quoted and commented references and cube faces, a mesh folder reached with `..`, a view after dispose; and for the policy the gains and action scale from motor armature, the policy joint order, gravity in the body frame, the anchor ignoring heading, the encoder and decoder layouts, ten ticks oldest first, a driver on a 29 joint model with a stand in runtime, the refusal of a robot without the G1's joints or with them on servos, and a reset or dispose landing while a tick awaits inference (counted) |
 | the 7 runtime and view tests | 7 of 7 tests pass on MuJoCo 4.0.1 in node: references and compiler directories, a dropped folder with an include and a missing mesh, compiling through the virtual files, names, uneven frames stepped at the timestep, a fall under gravity, a keyframe's pose and controls, an actuator reaching its target, an eased move, hold, a push, the compile error naming missing files, the three.js view's meshes and their motion (counted) |
 | the G1 from MuJoCo Menagerie in headless Chrome on an Apple M1 | MuJoCo loads in 206 ms, the G1's 36 files (19.7 MB) arrive in 886 ms with none missing, it compiles with 29 actuated joints and draws 35 meshes; on its stand keyframe the pelvis holds 0.792 m for 5 s; 0.084 ms per step (measured) |
 | the demo page's own check, headless, MuJoCo from jsDelivr | loads in 362 ms, the G1's files in 528 ms; it stands at 0.792 m and eases into a crouch at 0.671 m at 59.9 frames a second (measured) |
@@ -168,11 +188,30 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | `BodyFollow` with the dog simulator's person on the docs page, headless Chrome | the person stands beside the G1 and crouches, raises an arm, steps after a shove under the policy and falls with it on its actuators (frame strips looked at; the hips drop 0.918 to 0.774 m in the crouch, measured) |
 | moving references on the deploy G1 in node, real weights | ten frames 0.1 s apart reach the robot with no lag, a pose changed each tick 0.08 s late, and spacings from 0.02 to 0.2 s track alike; squat 2.8 degrees mean error over all joints, knee 34 of 36 degrees; an elbow asked for 29 degrees of bend in a raised arm holds about 14; wave elbow 45 to 49 of 69 degrees, hand sway 14 cm; a 1 m/s shove mid squat caught; four ways to fill the frames and four spacings compared (research probes sonic-motion-trial and sonic-motion-run, measured) |
 | squat and wave on the docs page with the policy, headless Chrome | frame strips looked at: the robot squats over 3 s and waves beside its head, and the person follows both |
+| the dog simulator's person clips on the deploy G1 in node, real weights | each clip read through PoseToRobot in under 0.13 s, then played by the policy; per clip in the table below (research probe clip-to-g1, measured) |
+| dance on the docs page with the policy, headless Chrome | frame strip looked at: the person dances from the clip and the robot dances along; pelvis at 0.74 m or more (measured) |
 | crouches and shoves on the G1 in node | eased over 0.5 s or more, crouches from hips -0.2 to -0.6 radians all hold (pelvis 0.778 to 0.671 m); the same targets set at once topple it at two depths of five; a 0.3 m/s shove topples it (measured) |
+
+The dog simulator's sixteen person clips on the G1, measured in node with the real weights: how closely the G1's joints can hold the person's pose, and how the policy plays it.
+
+| clip | pose fit, mean and worst body | policy | tracking, mean over 29 joints |
+|---|---|---|---|
+| Walk_Formal_Loop, in place | 1.8 and 11 degrees | stays up | 5.2 degrees |
+| Dance_Loop | 3.9 and 27 degrees | stays up | 5.3 degrees |
+| Idle_Loop | 7.5 and 41 degrees | stays up | 5.6 degrees |
+| PickUp_Table | 9.8 and 53 degrees | stays up | 5.6 degrees |
+| Walk_Loop, in place | 3.0 and 30 degrees | stays up | 6.5 degrees |
+| Interact | 10.1 and 81 degrees | stays up | 6.6 degrees |
+| Idle_Talking_Loop | 7.9 and 41 degrees | stays up | 6.9 degrees |
+| Sitting_Enter, Sitting_Idle_Loop, Sitting_Talking_Loop, Sitting_Exit | 4.3 to 6.7 and 15 to 41 degrees | stays up, pelvis 0.52 to 0.55 m with no chair | 6.8 to 11.9 degrees |
+| Sprint_Loop, Jog_Fwd_Loop, in place | 4.0 to 4.5 and 35 degrees | stays up, pelvis down to 0.50 to 0.62 m | 11.0 to 12.9 degrees |
+| Crouch_Fwd_Loop | 9.8 and 36 degrees | falls | 10.2 degrees |
+| Crouch_Idle_Loop | 10.6 and 36 degrees | falls | 20.8 degrees |
+| Fixing_Kneeling | 16.2 and 68 degrees | falls | 31.6 degrees |
 
 ### Not verified by anything
 
-- Moving references are procedural (squat, wave): no recorded human motion has been converted to the G1's joints, no walking command or the 774 MB planner runs, and the low latency and v1.1 variants are untried.
+- Recorded motion is the dog simulator's sixteen clips only; no BVH, VRMA or motion capture clip has been read yet, no walking command or the 774 MB planner runs, and the low latency and v1.1 variants are untried. Crouching and kneeling clips topple the G1.
 - On its actuators alone (no policy) the robot holds targets but does not balance; a shove topples it.
 - A follower copies rotations, so a body with other proportions keeps its own limb lengths: its feet may slide or sink a little against the robot's; no foot contact is enforced. Only the dog simulator's GLB person has been looked at, no VRM.
 - Robots other than the G1 and the test model are untried, and so are textures in MJCF.
@@ -182,9 +221,9 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 7,502 bytes | 7,877 bytes |
-| `dist/humanoid.iife.js` (single file build) | 17,011 bytes | 17,861 bytes |
+| `dist/index.js` (main entry, imports external) | 9,468 bytes | 9,941 bytes |
+| `dist/humanoid.iife.js` (single file build) | 20,586 bytes | 21,615 bytes |
 
-Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
 5 percent from its row.

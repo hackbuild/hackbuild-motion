@@ -16,7 +16,7 @@ export interface ReferenceFrame {
 }
 
 const positive = (name: string, v: number) => {
-  if (!(Number.isFinite(v) && v > 0)) throw new HumanoidError(`${name} must be a positive number of seconds or waves; it was ${v}.`);
+  if (!(Number.isFinite(v) && v > 0)) throw new HumanoidError(`${name} must be a positive number; it was ${v}.`);
   return v;
 };
 const at = (name: string) => (G1.joints as readonly string[]).indexOf(name);
@@ -89,5 +89,37 @@ export function wave(o: WaveOptions = {}): Motion {
     q[yaw] = q[yaw]! + e * (sign * 1.5 - q[yaw]!);
     q[elbow] = q[elbow]! + e * (swing * Math.sin(2 * Math.PI * hz * Math.max(0, t - 0.8)) - q[elbow]!);
     return q;
+  };
+}
+
+/** Options for {@link motionFromFrames}. */
+export interface FramesOptions {
+  /** Start again after the last frame. Default true; false holds the last frame. */
+  loop?: boolean;
+  /** Seconds to ease in from the standing angles, so the reference does not jump. Default 0.6. */
+  ease?: number;
+}
+
+/**
+ * A motion from frames of absolute joint angles (the model's joint order) sampled `fps` times a
+ * second, such as a clip read through PoseToRobot: linear between frames, looping or holding
+ * the last, and eased in from the standing angles over its first `ease` seconds. A looping clip
+ * sampled at both ends repeats its first frame at the end; that closing frame is dropped, so a loop
+ * lasts the clip's own length.
+ */
+export function motionFromFrames(frames: readonly (readonly number[])[], fps: number, o: FramesOptions = {}): Motion {
+  if (frames.length === 0) throw new HumanoidError("a motion needs at least one frame.");
+  positive("fps", fps);
+  const loop = o.loop ?? true, easeFor = Math.max(0, o.ease ?? 0.6);
+  const closed = loop && frames.length > 1 && frames[0]!.every((v, k) => Math.abs(v - frames[frames.length - 1]![k]!) < 1e-6);
+  const n = closed ? frames.length - 1 : frames.length;
+  return (t) => {
+    let x = Math.max(0, t) * fps;
+    if (loop) x %= n;
+    else x = Math.min(x, n - 1);
+    const i = Math.floor(x), u = x - i;
+    const a = frames[i]!, b = frames[loop ? (i + 1) % n : Math.min(i + 1, n - 1)]!;
+    const e = easeFor > 0 ? ease(t, easeFor) : 1;
+    return SONIC_JOINTS.defaults.map((d, k) => d + e * (a[k]! + u * (b[k]! - a[k]!) - d));
   };
 }

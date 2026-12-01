@@ -183,6 +183,6 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | `dist/index.js` (main entry, imports external) | 3,266 bytes | 3,429 bytes |
 | `dist/motion-views.iife.js` (single file build) | 222,898 bytes | 234,042 bytes |
 
-Measured 2026-11-30 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
 5 percent from its row.
