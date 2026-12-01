@@ -193,9 +193,11 @@ export interface SonicOptions {
   ort?: Ort;
   /** Where to load onnxruntime-web from. Default {@link ORT_URL}; its wasm is read beside it. */
   ortUrl?: string;
-  /** The encoder and decoder as URLs or bytes. Default {@link SONIC}'s pinned URLs. */
+  /** The encoder as a URL or bytes. Default {@link SONIC}'s pinned URL. */
   encoder?: string | Uint8Array | ArrayBuffer;
+  /** The decoder as a URL or bytes. Default {@link SONIC}'s pinned URL. */
   decoder?: string | Uint8Array | ArrayBuffer;
+  /** The fetch the policy files load through. Default the page's own. */
   fetch?: typeof fetch;
   /** Called with {@link SONIC}'s licence line when the weights load. */
   onLicence?: (line: string) => void;

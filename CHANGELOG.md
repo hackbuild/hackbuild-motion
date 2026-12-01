@@ -4,6 +4,20 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Single file builds and three.js, 2026-11-30
+
+- three 0.160 and later ship no classic script that sets a `THREE`
+  global. The single file builds of the ten packages with three.js parts
+  now read `globalThis.THREE` and, when it is missing, stop with a message
+  that names the fix instead of a ReferenceError. docs/concepts.md shows the
+  page: a module script that sets `globalThis.THREE`, then the build with
+  `defer`. The browser check loads three that way (over http with CORS)
+  and also opens each such build with no `THREE`. Each package carries this
+  from its next release; humanoid 0.2.2 is the first.
+- humanoid 0.2.2: doc comments on `SonicOptions.decoder` and `fetch`.
+- organic's README said its single file build needs `THREE`; it needs
+  nothing on the page.
+
 ### Physics humanoid, 2026-11-30
 
 - humanoid 0.2.1, fixes from an independent review: unnamed parts were

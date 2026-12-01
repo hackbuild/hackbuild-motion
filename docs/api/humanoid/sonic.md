@@ -310,9 +310,9 @@ Options for [Sonic.load](#load).
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-decoder"></a> `decoder?` | `string` \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> | - |
-| <a id="property-encoder"></a> `encoder?` | `string` \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> | The encoder and decoder as URLs or bytes. Default [SONIC](#sonic-1)'s pinned URLs. |
-| <a id="property-fetch"></a> `fetch?` | (`input`, `init?`) => `Promise`\<`Response`\> | - |
+| <a id="property-decoder"></a> `decoder?` | `string` \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> | The decoder as a URL or bytes. Default [SONIC](#sonic-1)'s pinned URL. |
+| <a id="property-encoder"></a> `encoder?` | `string` \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> | The encoder as a URL or bytes. Default [SONIC](#sonic-1)'s pinned URL. |
+| <a id="property-fetch"></a> `fetch?` | (`input`, `init?`) => `Promise`\<`Response`\> | The fetch the policy files load through. Default the page's own. |
 | <a id="property-onlicence"></a> `onLicence?` | (`line`) => `void` | Called with [SONIC](#sonic-1)'s licence line when the weights load. |
 | <a id="property-onprogress"></a> `onProgress?` | (`loaded`, `total`) => `void` | Bytes read of the two files together. |
 | <a id="property-ort-1"></a> `ort?` | [`Ort`](#ort) | The onnxruntime-web module; default loaded from [ORT\_URL](#ort_url). |
