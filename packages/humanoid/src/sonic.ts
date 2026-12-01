@@ -306,14 +306,18 @@ export class SonicDriver {
   /**
    * Advances by `seconds` in whole ticks, carrying the rest, at most 0.1 s of carry. A call while a tick
    * runs adds its time to the carry and returns 0. Returns the ticks run; 0 once the robot is disposed.
+   * `most` is the most of `seconds` one call adds (default 0.1 s): a page on a slow device that would
+   * rather keep its frame rate passes less, such as 0.05, and the time it leaves out counts as dropped
+   * in {@link pace}.
    */
-  async advance(seconds: number): Promise<number> {
+  async advance(seconds: number, most = 0.1): Promise<number> {
     if (this.sim.disposed) return 0;
     const per = 1 / SONIC.hz;
     const asked = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-    const over = Math.max(0, this.carry + asked - 0.1);
-    this.carry = Math.min(this.carry + asked, 0.1);
-    this.pace.add(asked, over);
+    const take = Math.min(asked, most >= 0 ? most : 0.1); // not a number or under 0: the default
+    const over = Math.max(0, this.carry + take - 0.1);
+    this.carry = Math.min(this.carry + take, 0.1);
+    this.pace.add(asked, asked - take + over);
     if (this.busy) return 0;
     this.busy = true;
     try {

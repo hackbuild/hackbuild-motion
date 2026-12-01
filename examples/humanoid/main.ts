@@ -1,3 +1,4 @@
+import { Vector3 } from "three";
 import { G1, Humanoid, fetchModel, loadMujoco } from "@hackbuild/humanoid";
 import { G1_SONIC, SONIC, SONIC_JOINTS, Sonic, squat, wave, type SonicDriver } from "@hackbuild/humanoid/sonic";
 import { HumanoidView } from "@hackbuild/humanoid/three";
@@ -93,24 +94,45 @@ $("#wave").addEventListener("click", () => (driver ? driver.play(wave()) : robot
 
 let last = performance.now();
 let down = 0; // seconds the robot has lain fallen
+// the camera moves as far as the robot moves along the floor, so a shove does not carry it out of
+// view; your turn, zoom and pan stay as you set them
+const at = new Vector3();
+let seen: Vector3 | null = null; // the pelvis as the camera has followed it so far
+function follow(v: HumanoidView, dt: number) {
+  v.worldOf("pelvis", at);
+  if (!seen) return void (seen = at.clone());
+  const k = 1 - Math.exp(-dt * 1.5);
+  const dx = (at.x - seen.x) * k;
+  const dz = (at.z - seen.z) * k;
+  seen.x += dx;
+  seen.z += dz;
+  controls.target.x += dx;
+  controls.target.z += dz;
+  camera.position.x += dx;
+  camera.position.z += dz;
+}
 function frame(now: number) {
   timer.tick(now);
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const real = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(0.05, real); // a stalled tab does not jump the physics
   last = now;
   if (robot && view) {
     // down for a second: it gets back up by itself
     down = fallen() && !gettingUp() ? down + dt : 0;
     if (down > 1) (getUp(), (down = 0));
-    if (driver) void driver.advance(dt).then(() => view!.update());
+    // the driver gets the frame's real time and adds at most 0.05 s of it, which keeps the frame rate
+    // on a slow device; what it leaves out shows in its pace
+    if (driver) void driver.advance(Math.min(0.25, real), 0.05).then(() => view!.update());
     else {
       timer.time(() => robot!.step(dt));
       view.update();
     }
+    follow(view, Math.min(0.25, real));
   }
   controls.update();
   renderer.render(scene, camera);
   if (robot && Math.round(now / 250) !== Math.round((now - 16) / 250))
-    readout({ "pelvis height m (measured)": robot.pose("pelvis")?.pos[2] ?? 0, "getting back up": gettingUp() ? "yes" : "no", "time s": robot.time, "fps p50 (measured)": timer.stats().fpsP50, ...(driver ? { "policy ms a tick (measured)": driver.inferenceMs } : { "step ms p95 (measured)": timer.stats().workMsP95 }) });
+    readout({ "pelvis height m (measured)": robot.pose("pelvis")?.pos[2] ?? 0, "getting back up": gettingUp() ? "yes" : "no", "sim time s (computed)": robot.time, "fps p50 (measured)": timer.stats().fpsP50, ...(driver ? { "policy ms a tick (measured)": driver.inferenceMs, "share of real time (computed)": driver.pace.share } : { "step ms p95 (measured)": timer.stats().workMsP95 }) });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -149,7 +171,7 @@ if (auto) {
     rb.push(1, 0);
     await sleep(4000);
     const after = rb.pose("pelvis")!.pos[2];
-    Object.assign(r.numbers, timer.numbers(), { "standing pelvis m (measured)": stood, "pelvis 4 s after a 1 m/s shove (measured)": after, "policy ms a tick (measured)": (driver as SonicDriver | null)?.inferenceMs ?? 0 });
+    Object.assign(r.numbers, timer.numbers(), { "standing pelvis m (measured)": stood, "pelvis 4 s after a 1 m/s shove (measured)": after, "policy ms a tick (measured)": (driver as SonicDriver | null)?.inferenceMs ?? 0, "share of real time (computed)": (driver as SonicDriver | null)?.pace.share ?? 0 });
     const ok = stood > 0.7 && after > 0.7;
     check(r, "humanoid: the balance policy stands the g1 and takes a shove", ok ? "pass" : "fail", `pelvis ${stood.toFixed(3)}, then ${after.toFixed(3)} m after the shove`);
     // a squat as a moving reference: one 3 s squat, down and back up, still standing

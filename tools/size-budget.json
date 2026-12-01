@@ -73,7 +73,7 @@
     },
     "@hackbuild/humanoid": {
       "main: dist/index.js bundled": 11756,
-      "dist/humanoid.iife.js": 23394
+      "dist/humanoid.iife.js": 23663
     }
   }
 }

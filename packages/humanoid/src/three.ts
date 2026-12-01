@@ -7,7 +7,7 @@
  * space. Collision geoms (group 3 and up) stay hidden unless asked for.
  */
 
-import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, type Material } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type Material } from "three";
 import type { Humanoid } from "./sim.js";
 import { TURN, type Forward } from "./frame.js";
 
@@ -104,6 +104,17 @@ export class HumanoidView {
       mesh.matrix.set(r[a]!, r[a + 1]!, r[a + 2]!, p[b]!, r[a + 3]!, r[a + 4]!, r[a + 5]!, p[b + 1]!, r[a + 6]!, r[a + 7]!, r[a + 8]!, p[b + 2]!, 0, 0, 0, 1);
       mesh.matrixWorldNeedsUpdate = true;
     }
+  }
+
+  /**
+   * Where a body of the robot is in the scene, as of the last step: its MuJoCo position through this
+   * view's root, so a camera can follow it. Throws for a name the model lacks.
+   */
+  worldOf(body: string, out = new Vector3()): Vector3 {
+    const p = this.sim.pose(body);
+    if (!p) throw new RangeError(`humanoid view: the model has no body named ${body}.`);
+    this.inner.updateWorldMatrix(true, false);
+    return this.inner.localToWorld(out.fromArray(p.pos));
   }
 
   /** Meshes drawn. */

@@ -101,6 +101,15 @@ describe("driver", () => {
     expect(driver.pace.lost).toBeCloseTo(0.21, 9);
     const k = Math.exp(-0.3 / driver.pace.window); // the 0.05 s asked before, weighed down
     expect(driver.pace.share).toBeCloseTo((0.05 * k + 0.09) / (0.05 * k + 0.3), 9);
+    // the same frame with at most 0.05 s added: two ticks run, 10 ms carried, the other 0.25 s dropped
+    const mid = sim.time;
+    expect(await driver.advance(0.3, 0.05)).toBe(2);
+    expect(sim.time - mid).toBeCloseTo(0.04, 6);
+    expect(driver.pace.lost).toBeCloseTo(0.46, 9);
+    expect(driver.pace.share).toBeCloseTo(((0.05 * k + 0.09) * k + 0.05) / ((0.05 * k + 0.3) * k + 0.3), 9);
+    // a most that is not a number counts as the default
+    expect(await driver.advance(0.03, Number.NaN)).toBe(2);
+    expect(driver.pace.lost).toBeCloseTo(0.46, 9);
     sim.dispose();
   });
 

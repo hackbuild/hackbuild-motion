@@ -4,6 +4,18 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### A frame rate kept on a slow device, and a camera that follows, 2026-12-01
+
+- humanoid 0.8.0: `SonicDriver.advance(seconds, most)` adds at most
+  `most` of the given time (default 0.1 s, as before); the rest counts
+  as dropped in `pace`. A page that gave the driver a frame's real time
+  ran up to five ticks a frame on a slow device and about halved its
+  frame rate for little more real time (review); the demo pages pass
+  0.05 s. `HumanoidView.worldOf(body)` gives a body's place in the
+  scene, so a camera follows the robot without reaching into the view.
+  The demo page's camera moves as the robot moves (a 2.5 m/s shove left
+  it out of view) and shows the share of real time.
+
 ### The driver says when it runs slower than real time, 2026-12-01
 
 - humanoid 0.7.0: `SonicDriver.pace` (a `Pace`, also exported) counts

@@ -147,7 +147,7 @@ The policy holds no root command, so clips play in place, though under some, wal
 | [`referencedFiles`](../../docs/api/humanoid/index.md#referencedfiles) | the includes and files one MJCF names |
 | [`Humanoid`](../../docs/api/humanoid/index.md#humanoid) | step, reset, targets, moveTo, play, hold, push, getUp, poses, dispose |
 | [`G1`](../../docs/api/humanoid/index.md#g1) | the Unitree G1 from MuJoCo Menagerie: url, joints, keyframe, licence |
-| [`HumanoidView`](../../docs/api/humanoid/three.md#humanoidview) | the robot in three.js, from `@hackbuild/humanoid/three` |
+| [`HumanoidView`](../../docs/api/humanoid/three.md#humanoidview) | the robot in three.js, from `@hackbuild/humanoid/three`; `worldOf(body)` for a camera to follow |
 | [`BodyFollow`](../../docs/api/humanoid/three.md#bodyfollow) | a humanoid body that follows the robot, from `@hackbuild/humanoid/three` |
 | [`G1_FOLLOW`](../../docs/api/humanoid/index.md#g1_follow) | the G1's bodies mapped to humanoid bones, and the segments posed to its zero pose |
 | [`restPoses`](../../docs/api/humanoid/index.md#restposes) | every body's world pose at qpos0, from the model alone |
@@ -171,7 +171,7 @@ The full reference is in [docs/api/humanoid](../../docs/api/humanoid/README.md).
 |---|---|---|
 | MuJoCo | WebAssembly, a network fetch or the installed package | 206 ms to load from a local copy in headless Chrome on an Apple M1 (measured) |
 | stepping | nothing more | 0.084 ms per 2 ms step for the G1, about 24 times real time (measured) |
-| the policy | onnxruntime-web on wasm, one thread | 5.7 ms a 20 ms tick in headless Chrome on an Apple M1 (measured); where inference outruns the frames the driver drops time over its 0.1 s carry and `driver.pace.share` falls under 1 |
+| the policy | onnxruntime-web on wasm, one thread | 5.7 ms a 20 ms tick in headless Chrome on an Apple M1 (measured); where inference outruns the frames the driver drops time over its 0.1 s carry, or over `most` a call, and `driver.pace.share` falls under 1 |
 | drawing | three.js 0.186 or later, WebGL | the G1 draws 35 meshes |
 | single file build | `dist/humanoid.iife.js` | `HackbuildHumanoid` global with [`THREE`](../../docs/concepts.md#builds-that-run-from-file) from the page; MuJoCo still loads from its URL |
 
@@ -264,7 +264,7 @@ Seven clips of a VRM animation motion pack (read locally, not shipped, as their 
 | file | gzip (measured) | ceiling |
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 11,756 bytes | 12,343 bytes |
-| `dist/humanoid.iife.js` (single file build) | 23,394 bytes | 24,563 bytes |
+| `dist/humanoid.iife.js` (single file build) | 23,663 bytes | 24,846 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

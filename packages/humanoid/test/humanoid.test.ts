@@ -162,6 +162,20 @@ describe("view", () => {
     view.update(); // after dispose: nothing to read, no throw
     view.dispose();
   });
+
+  test("worldOf puts a body where the view draws it: y up, forward on +Z, through the root", async () => {
+    const sim = Humanoid.open(await mujoco(), files());
+    for (let i = 0; i < 10; i++) sim.step(1 / 60);
+    const body = sim.bodies[1]!;
+    const [x, y, z] = sim.pose(body)!.pos;
+    const near = (v: { x: number; y: number; z: number }, e: number[]) => [v.x, v.y, v.z].forEach((c, i) => expect(c).toBeCloseTo(e[i]!, 9));
+    near(new HumanoidView(sim).worldOf(body), [y, z, x]); // forward x: MuJoCo x to +Z, y to +X, z up
+    const side = new HumanoidView(sim, { forward: "-y" });
+    side.root.position.set(1, 0, -2);
+    near(side.worldOf(body), [x + 1, z, -y - 2]);
+    expect(() => side.worldOf("nobody")).toThrow(/no body named nobody/);
+    sim.dispose();
+  });
 });
 
 test("the g1 lists 29 joints and pins its menagerie commit", () => {

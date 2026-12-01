@@ -421,7 +421,7 @@ class SonicDriver {
   readonly motionTime: number;
   readonly playing: boolean;
   reference: number[];
-  advance(seconds: number): Promise<number>;
+  advance(seconds: number, most?: number): Promise<number>;
   getUp(seconds?: number): void;
   play(motion: Motion): void;
   reset(): void;
@@ -551,6 +551,7 @@ class HumanoidView {
   readonly count: number;
   dispose(): void;
   update(): void;
+  worldOf(body: string, out?: Vector3): Vector3;
 }
 ```
 

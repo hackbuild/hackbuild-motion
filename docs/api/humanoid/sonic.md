@@ -192,17 +192,21 @@ set reference(pose): void;
 ##### advance()
 
 ```ts
-advance(seconds): Promise<number>;
+advance(seconds, most?): Promise<number>;
 ```
 
 Advances by `seconds` in whole ticks, carrying the rest, at most 0.1 s of carry. A call while a tick
 runs adds its time to the carry and returns 0. Returns the ticks run; 0 once the robot is disposed.
+`most` is the most of `seconds` one call adds (default 0.1 s): a page on a slow device that would
+rather keep its frame rate passes less, such as 0.05, and the time it leaves out counts as dropped
+in [pace](#property-pace).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `seconds` | `number` |
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `seconds` | `number` | `undefined` |
+| `most?` | `number` | `0.1` |
 
 ###### Returns
 

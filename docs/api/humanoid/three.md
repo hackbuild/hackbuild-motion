@@ -263,6 +263,26 @@ Moves every mesh to its geom's pose after the last step; does nothing once the r
 
 `void`
 
+##### worldOf()
+
+```ts
+worldOf(body, out?): Vector3;
+```
+
+Where a body of the robot is in the scene, as of the last step: its MuJoCo position through this
+view's root, so a camera can follow it. Throws for a name the model lacks.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `body` | `string` |
+| `out?` | `Vector3` |
+
+###### Returns
+
+`Vector3`
+
 ***
 
 ### PoseToRobot
