@@ -24,7 +24,10 @@ const lines: string[] = [];
 
 // a pose as targets: joints named here, the rest at the given base
 const pose = (base: readonly number[], o: Record<string, number>) => base.map((v, j) => o[G1.joints[j]!] ?? v);
-const CROUCH = { left_hip_pitch_joint: -0.7, right_hip_pitch_joint: -0.7, left_knee_joint: 1.3, right_knee_joint: 1.3, left_ankle_pitch_joint: -0.6, right_ankle_pitch_joint: -0.6 };
+// each crouch is the one measured to hold in its mode: the policy balances a deeper one (pelvis 0.680 m);
+// on its actuators alone this one eased over 0.8 s holds at 0.671 m and the policy's topples it
+const CROUCH_POLICY = { left_hip_pitch_joint: -0.7, right_hip_pitch_joint: -0.7, left_knee_joint: 1.3, right_knee_joint: 1.3, left_ankle_pitch_joint: -0.6, right_ankle_pitch_joint: -0.6 };
+const CROUCH = { left_hip_pitch_joint: -0.6, right_hip_pitch_joint: -0.6, left_knee_joint: 1.2, right_knee_joint: 1.2, left_ankle_pitch_joint: -0.6, right_ankle_pitch_joint: -0.6 };
 const ARM = { right_shoulder_pitch_joint: -1.6, right_elbow_joint: 0.3 };
 
 async function open(withPolicy: boolean) {
@@ -69,7 +72,7 @@ $("#stand").addEventListener("click", () => {
   if ((robot?.pose("pelvis")?.pos[2] ?? 1) < 0.4) driver.reset();
 });
 // on its actuators alone, poses ease in over 0.8 s: a sudden jump in targets can topple it
-$("#crouch").addEventListener("click", () => (driver ? (driver.reference = pose(SONIC_JOINTS.defaults, CROUCH)) : robot?.moveTo(CROUCH, 0.8)));
+$("#crouch").addEventListener("click", () => (driver ? (driver.reference = pose(SONIC_JOINTS.defaults, CROUCH_POLICY)) : robot?.moveTo(CROUCH, 0.8)));
 $("#arm").addEventListener("click", () => (driver ? (driver.reference = pose(driver.reference, ARM)) : robot?.moveTo(ARM, 0.8)));
 $("#push").addEventListener("click", () => robot?.push(driver ? 1 : 0.6, 0));
 
