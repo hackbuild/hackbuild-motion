@@ -235,9 +235,10 @@ export class Sonic {
   static async load(o: SonicOptions = {}): Promise<Sonic> {
     let ort = o.ort;
     if (!ort) {
-      const url = o.ortUrl ?? ORT_URL;
+      // a relative url resolves against the page, not against this file
+      const url = new URL(o.ortUrl ?? ORT_URL, (globalThis as { location?: { href: string } }).location?.href).href;
       try {
-        ort = (await import(/* @vite-ignore */ url)) as Ort;
+        ort = (await import(/* @vite-ignore */ /* webpackIgnore: true */ url)) as Ort;
       } catch (e) {
         throw new HumanoidError(`onnxruntime-web did not load from ${url}: ${e instanceof Error ? e.message : String(e)}.`);
       }
@@ -284,6 +285,8 @@ export class SonicDriver {
   private carry = 0;
   private busy = false;
   private perTick: number;
+  /** Bumped by reset, so a tick that awaited inference across a reset drops its result. */
+  private generation = 0;
 
   constructor(
     private sonic: Sonic,
@@ -297,6 +300,8 @@ export class SonicDriver {
     this.act = G1.joints.map((j) => {
       const i = sim.actuated.indexOf(j);
       if (i < 0) throw new HumanoidError(`no actuator drives ${j}; load the g1 deploy model (G1_SONIC), whose joints are on motors.`);
+      // a position or velocity servo would read the torques as targets
+      if (sim.model.actuator_biastype[i] !== 0) throw new HumanoidError(`${j} is on a servo actuator, not a motor; load the g1 deploy model (G1_SONIC), whose joints are on motors.`);
       return i;
     });
     this.perTick = Math.max(1, Math.round(1 / SONIC.hz / sim.timestep));
@@ -306,10 +311,13 @@ export class SonicDriver {
   /** The robot back at the standing angles, upright at the origin, and the history primed. */
   reset(): void {
     const { sim } = this;
+    if (sim.disposed) return;
+    this.generation++;
     sim.reset();
     const d = sim.data;
     d.qpos[2] = 0.79;
     for (let j = 0; j < 29; j++) d.qpos[this.adr[j]!.qpos] = SONIC_JOINTS.defaults[j]!;
+    sim.forward();
     this.targets = SONIC_JOINTS.defaults.slice();
     this.last.fill(0);
     this.carry = 0;
@@ -328,13 +336,16 @@ export class SonicDriver {
     };
   }
 
-  /** One control tick: the policy's actions to joint targets, then the PD loop for one tick of timesteps. */
+  /** One control tick: the policy's actions to joint targets, then the PD loop for one tick of timesteps. A tick that a reset or dispose overtakes does nothing more. */
   async tick(): Promise<void> {
+    if (this.sim.disposed) return;
     const d = this.sim.data;
+    const gen = this.generation;
     const t0 = performance.now();
     this.history.add(this.state(), this.last);
     const anchor = anchorSix([d.qpos[3]!, d.qpos[4]!, d.qpos[5]!, d.qpos[6]!]);
     const a = await this.sonic.act(encoderInput([{ q: toPolicyOrder(this.reference) }], anchor), this.history);
+    if (gen !== this.generation || this.sim.disposed) return;
     this.inferenceMs = performance.now() - t0;
     this.last = Float32Array.from(a);
     const pi = SONIC_JOINTS.policyIndex;
@@ -348,13 +359,17 @@ export class SonicDriver {
     });
   }
 
-  /** Advances by `seconds` in whole ticks, carrying the rest, at most 0.1 s a call; a call while one runs does nothing. Returns the ticks run. */
+  /**
+   * Advances by `seconds` in whole ticks, carrying the rest, at most 0.1 s of carry. A call while a tick
+   * runs adds its time to the carry and returns 0. Returns the ticks run; 0 once the robot is disposed.
+   */
   async advance(seconds: number): Promise<number> {
+    if (this.sim.disposed) return 0;
+    const per = 1 / SONIC.hz;
+    this.carry = Math.min(this.carry + (Number.isFinite(seconds) ? Math.max(0, seconds) : 0), 0.1);
     if (this.busy) return 0;
     this.busy = true;
     try {
-      const per = 1 / SONIC.hz;
-      this.carry = Math.min(this.carry + Math.max(0, seconds), 0.1);
       const n = Math.floor(this.carry / per + 1e-6);
       for (let i = 0; i < n; i++) await this.tick();
       this.carry = Math.max(0, this.carry - n * per);

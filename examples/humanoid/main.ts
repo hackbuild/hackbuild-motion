@@ -46,9 +46,14 @@ async function open(withPolicy: boolean) {
     let policyMs = 0;
     if (withPolicy) {
       const t2 = performance.now();
-      const sonic = await Sonic.load({ onLicence: (l) => lines.push(l), onProgress: (n, of) => status(`loading the balance policy: ${mb(n)} of ${mb(of)}.`) });
+      try {
+        const sonic = await Sonic.load({ onLicence: (l) => lines.push(l), onProgress: (n, of) => status(`loading the balance policy: ${mb(n)} of ${mb(of)}.`) });
+        driver = sonic.drive(sim);
+      } catch (e) {
+        sim.dispose(); // a retry opens a fresh model
+        throw e;
+      }
       policyMs = Math.round(performance.now() - t2);
-      driver = sonic.drive(sim);
     } else sim.reset(G1.keyframe);
     robot = sim;
     view = new HumanoidView(sim);

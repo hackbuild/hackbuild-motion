@@ -32,6 +32,16 @@ export interface MjModel {
   jnt_dofadr: Int32Array;
   jnt_bodyid: Int32Array;
   actuator_trnid: Int32Array;
+  /** What each actuator moves: 0 a joint. */
+  actuator_trntype: Int32Array;
+  /** Each actuator's bias: 0 none (a motor), 1 affine (a position or velocity servo). */
+  actuator_biastype: Int32Array;
+  /** All names, zero terminated, and where each kind's names start. */
+  names: Int8Array;
+  name_bodyadr: Int32Array;
+  name_jntadr: Int32Array;
+  name_keyadr: Int32Array;
+  name_actuatoradr: Int32Array;
   geom_type: Int32Array;
   geom_size: Float64Array;
   geom_rgba: Float32Array;
@@ -107,10 +117,11 @@ export function loadMujoco(o: MujocoOptions = {}): Promise<Mujoco> {
   if (have) return have;
   const p = (async () => {
     let factory = o.factory;
-    const url = o.url ?? MUJOCO_URL;
+    // a relative url resolves against the page, as a script tag's would, not against this file
+    const url = new URL(o.url ?? MUJOCO_URL, (globalThis as { location?: { href: string } }).location?.href).href;
     if (!factory) {
       try {
-        factory = ((await import(/* @vite-ignore */ url)) as { default: NonNullable<MujocoOptions["factory"]> }).default;
+        factory = ((await import(/* @vite-ignore */ /* webpackIgnore: true */ url)) as { default: NonNullable<MujocoOptions["factory"]> }).default;
       } catch (e) {
         throw new HumanoidError(`mujoco did not load from ${url}: ${e instanceof Error ? e.message : String(e)}. check the connection, or pass the factory from @mujoco/mujoco.`);
       }

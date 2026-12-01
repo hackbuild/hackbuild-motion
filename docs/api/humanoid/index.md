@@ -10,7 +10,7 @@ A robot running in MuJoCo.
 
 | Property | Modifier | Type | Description |
 | ------ | ------ | ------ | ------ |
-| <a id="property-actuated"></a> `actuated` | `readonly` | `string`[] | The joint each actuator drives, in actuator order: `targets[i]` is that joint's target for a position actuator. |
+| <a id="property-actuated"></a> `actuated` | `readonly` | `string`[] | The joint each actuator drives, in actuator order (`targets[i]` is that joint's target for a position actuator); "" for an actuator on a tendon or a site. |
 | <a id="property-bodies"></a> `bodies` | `readonly` | `string`[] | - |
 | <a id="property-data"></a> `data` | `readonly` | [`MjData`](#mjdata) | - |
 | <a id="property-joints"></a> `joints` | `readonly` | `string`[] | Joint names in model order (a free joint included). |
@@ -20,6 +20,20 @@ A robot running in MuJoCo.
 | <a id="property-timestep"></a> `timestep` | `readonly` | `number` | The model's timestep, seconds. |
 
 #### Accessors
+
+##### disposed
+
+###### Get Signature
+
+```ts
+get disposed(): boolean;
+```
+
+True once [dispose](#dispose) ran; the data's arrays must not be read after that.
+
+###### Returns
+
+`boolean`
 
 ##### moving
 
@@ -118,13 +132,25 @@ Frees the model and its data.
 
 `void`
 
+##### forward()
+
+```ts
+forward(): void;
+```
+
+Recomputes positions and poses from qpos without stepping time: call it after writing qpos by hand.
+
+###### Returns
+
+`void`
+
 ##### hold()
 
 ```ts
 hold(): void;
 ```
 
-Each actuated joint's target set to where the joint is now: the body holds its pose.
+Each actuated joint's target set to where the joint is now: the body holds its pose. Stops a running [moveTo](#moveto).
 
 ###### Returns
 
@@ -366,34 +392,41 @@ A compiled model: sizes, options and the arrays this library reads.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-actuator_trnid"></a> `actuator_trnid` | `Int32Array` |
-| <a id="property-geom_dataid"></a> `geom_dataid` | `Int32Array` |
-| <a id="property-geom_group"></a> `geom_group` | `Int32Array` |
-| <a id="property-geom_rgba"></a> `geom_rgba` | `Float32Array` |
-| <a id="property-geom_size"></a> `geom_size` | `Float64Array` |
-| <a id="property-geom_type"></a> `geom_type` | `Int32Array` |
-| <a id="property-jnt_bodyid"></a> `jnt_bodyid` | `Int32Array` |
-| <a id="property-jnt_dofadr"></a> `jnt_dofadr` | `Int32Array` |
-| <a id="property-jnt_qposadr"></a> `jnt_qposadr` | `Int32Array` |
-| <a id="property-jnt_type"></a> `jnt_type` | `Int32Array` |
-| <a id="property-mesh_face"></a> `mesh_face` | `Int32Array` |
-| <a id="property-mesh_faceadr"></a> `mesh_faceadr` | `Int32Array` |
-| <a id="property-mesh_facenum"></a> `mesh_facenum` | `Int32Array` |
-| <a id="property-mesh_vert"></a> `mesh_vert` | `Float32Array` |
-| <a id="property-mesh_vertadr"></a> `mesh_vertadr` | `Int32Array` |
-| <a id="property-mesh_vertnum"></a> `mesh_vertnum` | `Int32Array` |
-| <a id="property-nbody"></a> `nbody` | `number` |
-| <a id="property-ngeom"></a> `ngeom` | `number` |
-| <a id="property-njnt"></a> `njnt` | `number` |
-| <a id="property-nkey"></a> `nkey` | `number` |
-| <a id="property-nmesh"></a> `nmesh` | `number` |
-| <a id="property-nq"></a> `nq` | `number` |
-| <a id="property-nu"></a> `nu` | `number` |
-| <a id="property-nv"></a> `nv` | `number` |
-| <a id="property-opt"></a> `opt` | `object` |
-| `opt.timestep` | `number` |
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-actuator_biastype"></a> `actuator_biastype` | `Int32Array` | Each actuator's bias: 0 none (a motor), 1 affine (a position or velocity servo). |
+| <a id="property-actuator_trnid"></a> `actuator_trnid` | `Int32Array` | - |
+| <a id="property-actuator_trntype"></a> `actuator_trntype` | `Int32Array` | What each actuator moves: 0 a joint. |
+| <a id="property-geom_dataid"></a> `geom_dataid` | `Int32Array` | - |
+| <a id="property-geom_group"></a> `geom_group` | `Int32Array` | - |
+| <a id="property-geom_rgba"></a> `geom_rgba` | `Float32Array` | - |
+| <a id="property-geom_size"></a> `geom_size` | `Float64Array` | - |
+| <a id="property-geom_type"></a> `geom_type` | `Int32Array` | - |
+| <a id="property-jnt_bodyid"></a> `jnt_bodyid` | `Int32Array` | - |
+| <a id="property-jnt_dofadr"></a> `jnt_dofadr` | `Int32Array` | - |
+| <a id="property-jnt_qposadr"></a> `jnt_qposadr` | `Int32Array` | - |
+| <a id="property-jnt_type"></a> `jnt_type` | `Int32Array` | - |
+| <a id="property-mesh_face"></a> `mesh_face` | `Int32Array` | - |
+| <a id="property-mesh_faceadr"></a> `mesh_faceadr` | `Int32Array` | - |
+| <a id="property-mesh_facenum"></a> `mesh_facenum` | `Int32Array` | - |
+| <a id="property-mesh_vert"></a> `mesh_vert` | `Float32Array` | - |
+| <a id="property-mesh_vertadr"></a> `mesh_vertadr` | `Int32Array` | - |
+| <a id="property-mesh_vertnum"></a> `mesh_vertnum` | `Int32Array` | - |
+| <a id="property-name_actuatoradr"></a> `name_actuatoradr` | `Int32Array` | - |
+| <a id="property-name_bodyadr"></a> `name_bodyadr` | `Int32Array` | - |
+| <a id="property-name_jntadr"></a> `name_jntadr` | `Int32Array` | - |
+| <a id="property-name_keyadr"></a> `name_keyadr` | `Int32Array` | - |
+| <a id="property-names"></a> `names` | `Int8Array` | All names, zero terminated, and where each kind's names start. |
+| <a id="property-nbody"></a> `nbody` | `number` | - |
+| <a id="property-ngeom"></a> `ngeom` | `number` | - |
+| <a id="property-njnt"></a> `njnt` | `number` | - |
+| <a id="property-nkey"></a> `nkey` | `number` | - |
+| <a id="property-nmesh"></a> `nmesh` | `number` | - |
+| <a id="property-nq"></a> `nq` | `number` | - |
+| <a id="property-nu"></a> `nu` | `number` | - |
+| <a id="property-nv"></a> `nv` | `number` | - |
+| <a id="property-opt"></a> `opt` | `object` | - |
+| `opt.timestep` | `number` | - |
 
 #### Methods
 
@@ -682,7 +715,9 @@ Git LFS).
 function filesFrom(list): Promise<ModelFiles>;
 ```
 
-A robot from dropped files (a folder keeps its paths): the main MJCF is the one with a worldbody that no other file includes.
+A robot from a file list: an `<input type="file" webkitdirectory>` keeps each file's path in the folder;
+loose files are keyed by name only, so a model whose meshes sit in a folder needs the folder picked. The
+main MJCF is the one with a worldbody that no other file includes.
 
 #### Parameters
 
@@ -719,7 +754,7 @@ Loads MuJoCo once per factory or URL and resolves to the module.
 ### referencedFiles()
 
 ```ts
-function referencedFiles(xml, dirs?): object;
+function referencedFiles(text, dirs?): object;
 ```
 
 The files one MJCF names, split into includes and the rest, joined onto its compiler's directories.
@@ -728,7 +763,7 @@ The files one MJCF names, split into includes and the rest, joined onto its comp
 
 | Parameter | Type |
 | ------ | ------ |
-| `xml` | `string` |
+| `text` | `string` |
 | `dirs?` | \{ `assetdir?`: `string`; `meshdir?`: `string`; `texturedir?`: `string`; \} |
 | `dirs.assetdir?` | `string` |
 | `dirs.meshdir?` | `string` |

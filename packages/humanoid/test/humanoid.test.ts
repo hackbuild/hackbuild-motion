@@ -101,6 +101,53 @@ describe("sim", () => {
   });
 });
 
+describe("review fixes", () => {
+  test("parts without names get their kind and index; a tendon actuator drives no joint and hold skips it", async () => {
+    const xml = `<mujoco><worldbody><body pos="0 0 1"><freejoint/><geom type="sphere" size="0.1"/>
+<body name="arm"><joint name="elbow" axis="0 1 0"/><geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/></body></body></worldbody>
+<tendon><fixed name="t"><joint joint="elbow" coef="1"/></fixed></tendon>
+<actuator><position tendon="t" kp="10"/><position joint="elbow" kp="10"/></actuator></mujoco>`;
+    const sim = Humanoid.open(await mujoco(), { xml, assets: new Map() });
+    expect(sim.bodies).toEqual(["world", "body 1", "arm"]);
+    expect(sim.joints).toEqual(["joint 0", "elbow"]);
+    expect(sim.rootBody).toBe("body 1");
+    expect(sim.actuated).toEqual(["", "elbow"]);
+    sim.targets[0] = 0.3;
+    sim.hold();
+    expect(sim.targets[0]).toBe(0.3);
+    // an ease moves only the targets it names; a controller in run() has the last word
+    sim.moveTo({ elbow: 1 }, 0.5);
+    for (let i = 0; i < 10; i++) sim.step(0.02);
+    expect(sim.targets[0]).toBe(0.3);
+    expect(sim.targets[1]).toBeGreaterThan(0.1);
+    sim.run(1, (s) => (s.targets[1] = -1));
+    expect(sim.targets[1]).toBe(-1);
+    // a NaN frame adds nothing and does not freeze the clock
+    expect(sim.step(Number.NaN)).toBe(0);
+    expect(sim.step(0.02)).toBe(10);
+    sim.dispose();
+    expect(sim.disposed).toBe(true);
+    sim.forward();
+  });
+
+  test("references in single quotes and cube faces count, commented out tags do not", () => {
+    const xml = `<mujoco><compiler meshdir='m'/><!-- <compiler meshdir="wrong"/> <mesh file="gone.stl"/> -->
+<asset><mesh file='a.stl'/><texture type="cube" fileright="r.png" fileleft='l.png'/></asset></mujoco>`;
+    expect(referencedFiles(xml).files).toEqual(["m/a.stl", "r.png", "l.png"]);
+  });
+
+  test("a folder whose mesh directory climbs out with .. still finds its meshes", async () => {
+    const f = (path: string, body: string | Uint8Array) => Object.assign(new File([body as BlobPart], path.split("/").pop()!), { webkitRelativePath: path });
+    const robot = ROBOT.replace('meshdir="parts"', 'meshdir="../meshes"');
+    const got = await filesFrom([f("bot/mjcf/scene.xml", SCENE), f("bot/mjcf/robot.xml", robot), f("bot/meshes/tip.stl", tetra())]);
+    expect(got.missing).toEqual([]);
+    expect([...got.assets.keys()].sort()).toEqual(["../meshes/tip.stl", "robot.xml"]);
+    const sim = Humanoid.open(await mujoco(), got);
+    expect(sim.bodies).toContain("arm");
+    sim.dispose();
+  });
+});
+
 describe("view", () => {
   test("one mesh per visible geom, collision geoms and the floor hidden, moved with the body", async () => {
     const sim = Humanoid.open(await mujoco(), files());
@@ -111,8 +158,9 @@ describe("view", () => {
     for (let i = 0; i < 30; i++) sim.step(1 / 60);
     view.update();
     expect(view.root.children[0]!.children[0]!.matrix.elements[14]).toBeLessThan(before!);
-    view.dispose();
     sim.dispose();
+    view.update(); // after dispose: nothing to read, no throw
+    view.dispose();
   });
 });
 

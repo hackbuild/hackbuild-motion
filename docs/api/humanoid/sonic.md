@@ -120,7 +120,8 @@ new SonicDriver(sonic, sim): SonicDriver;
 advance(seconds): Promise<number>;
 ```
 
-Advances by `seconds` in whole ticks, carrying the rest, at most 0.1 s a call; a call while one runs does nothing. Returns the ticks run.
+Advances by `seconds` in whole ticks, carrying the rest, at most 0.1 s of carry. A call while a tick
+runs adds its time to the carry and returns 0. Returns the ticks run; 0 once the robot is disposed.
 
 ###### Parameters
 
@@ -162,7 +163,7 @@ The robot's state this tick, in the policy's order.
 tick(): Promise<void>;
 ```
 
-One control tick: the policy's actions to joint targets, then the PD loop for one tick of timesteps.
+One control tick: the policy's actions to joint targets, then the PD loop for one tick of timesteps. A tick that a reset or dispose overtakes does nothing more.
 
 ###### Returns
 

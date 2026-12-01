@@ -6,6 +6,19 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ### Physics humanoid, 2026-11-30
 
+- humanoid 0.2.1, fixes from an independent review: unnamed parts were
+  all named "emsc" (names now come from the model's name table); tendon
+  actuators were taken as driving the free joint; a running `moveTo`
+  overwrote every target and a `run` controller's output; a NaN frame
+  froze the clock; a reset or dispose while the policy awaited inference
+  applied stale actions or threw; servo actuators were not refused by
+  the policy driver; poses were stale after the driver's reset (new
+  `forward()`); time given while a tick ran was dropped; relative URLs
+  for MuJoCo and onnxruntime threw; references in single quotes, cube
+  texture faces and `..` paths were missed and commented out tags were
+  read; a geom's own colour lost to its material. The demo disposes the
+  model when the policy fails to load. 18 tests, was 14.
+
 - humanoid 0.2.0: `@hackbuild/humanoid/sonic` runs NVIDIA's GEAR-SONIC
   whole body controller on the G1 deploy model, written from the
   published deployment description and parameters, its open details

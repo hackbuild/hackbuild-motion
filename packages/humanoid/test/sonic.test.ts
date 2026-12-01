@@ -60,13 +60,16 @@ describe("observations", () => {
   });
 });
 
+/** A free base carrying the g1's 29 joint names, on motors or on position servos. */
+function g1Like(kind: "motor" | "position"): string {
+  const joints = G1.joints.map((j, i) => `<body name="b${i}" pos="0 0 ${-0.01 * i}"><joint name="${j}" axis="0 1 0"/><geom type="sphere" size="0.01" mass="0.05"/></body>`).join("");
+  const acts = G1.joints.map((j) => (kind === "motor" ? `<motor name="${j}" joint="${j}" ctrlrange="-200 200"/>` : `<position name="${j}" joint="${j}" kp="50"/>`)).join("");
+  return `<mujoco><worldbody><body name="pelvis" pos="0 0 1"><freejoint/><geom type="box" size="0.1 0.1 0.1" mass="5"/>${joints}</body></worldbody><actuator>${acts}</actuator></mujoco>`;
+}
+
 describe("driver", () => {
   test("ticks at 50 Hz, turns actions into targets around the defaults and torques within the limits", async () => {
-    // a free base with the g1's 29 joint names, each on a motor, so the driver accepts it
-    const joints = G1.joints.map((j, i) => `<body name="b${i}" pos="0 0 ${-0.01 * i}"><joint name="${j}" axis="0 1 0"/><geom type="sphere" size="0.01" mass="0.05"/></body>`).join("");
-    const motors = G1.joints.map((j) => `<motor name="${j}" joint="${j}" ctrlrange="-200 200"/>`).join("");
-    const xml = `<mujoco><worldbody><body name="pelvis" pos="0 0 1"><freejoint/><geom type="box" size="0.1 0.1 0.1" mass="5"/>${joints}</body></worldbody><actuator>${motors}</actuator></mujoco>`;
-    const sim = Humanoid.open(await mujoco(), { xml, assets: new Map() });
+    const sim = Humanoid.open(await mujoco(), { xml: g1Like("motor"), assets: new Map() });
     const seen: number[] = [];
     const ort: Ort = {
       env: { wasm: {} },
@@ -99,5 +102,42 @@ describe("driver", () => {
     const fake = { env: { wasm: {} }, Tensor: class {} as never, InferenceSession: { create: async () => ({ run: async () => ({}) }) } } as Ort;
     const sonic = await Sonic.load({ ort: fake, encoder: new Uint8Array(1), decoder: new Uint8Array(1) });
     expect(() => sonic.drive(Humanoid.open(mj, { xml, assets: new Map() }))).toThrow(/no joint left_hip_pitch_joint/);
+    expect(() => sonic.drive(Humanoid.open(mj, { xml: g1Like("position"), assets: new Map() }))).toThrow(/servo actuator, not a motor/);
+  });
+
+  test("a reset or a dispose while a tick awaits inference drops that tick's result", async () => {
+    const gates: (() => void)[] = [];
+    const ort: Ort = {
+      env: { wasm: {} },
+      Tensor: class {
+        constructor(_t: string, public data: Float32Array) {}
+      } as never,
+      InferenceSession: {
+        create: async () => ({
+          run: async (feeds: Record<string, unknown>) => {
+            const n = (feeds.obs_dict as { data: Float32Array }).data.length;
+            if (n === 994) await new Promise<void>((go) => gates.push(go));
+            return n === 1762 ? { encoded_tokens: { data: new Float32Array(64) } } : { action: { data: new Float32Array(29).fill(1) } };
+          },
+        }),
+      },
+    };
+    const sonic = await Sonic.load({ ort, encoder: new Uint8Array(1), decoder: new Uint8Array(1) });
+    const sim = Humanoid.open(await mujoco(), { xml: g1Like("motor"), assets: new Map() });
+    const driver = sonic.drive(sim);
+    const run = driver.advance(0.02);
+    await new Promise((r) => setTimeout(r, 0));
+    // time given while the tick runs is kept, not dropped
+    expect(await driver.advance(0.02)).toBe(0);
+    driver.reset();
+    gates.shift()!();
+    await run;
+    expect(sim.time).toBe(0); // the stale tick stepped nothing
+    const again = driver.advance(0.02);
+    await new Promise((r) => setTimeout(r, 0));
+    sim.dispose();
+    gates.shift()!();
+    await expect(again).resolves.toBeGreaterThanOrEqual(0);
+    expect(await driver.advance(0.02)).toBe(0);
   });
 });

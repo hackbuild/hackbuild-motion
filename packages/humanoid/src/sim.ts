@@ -16,6 +16,7 @@ export interface Pose {
 }
 
 const FREE = 0;
+const JOINT = 0;
 const isArrayLike = (v: unknown): v is ArrayLike<number> => Array.isArray(v) || ArrayBuffer.isView(v);
 
 /** A robot running in MuJoCo. */
@@ -24,7 +25,7 @@ export class Humanoid {
   readonly data: MjData;
   /** Joint names in model order (a free joint included). */
   readonly joints: string[];
-  /** The joint each actuator drives, in actuator order: `targets[i]` is that joint's target for a position actuator. */
+  /** The joint each actuator drives, in actuator order (`targets[i]` is that joint's target for a position actuator); "" for an actuator on a tendon or a site. */
   readonly actuated: string[];
   readonly bodies: string[];
   readonly keyframes: string[];
@@ -34,16 +35,24 @@ export class Humanoid {
   readonly timestep: number;
   private carry = 0;
   private gone = false;
-  private ramp: { from: Float64Array; to: Float64Array; t0: number; dur: number } | null = null;
+  private ramp: { idx: number[]; from: number[]; to: number[]; t0: number; dur: number } | null = null;
 
   private constructor(private mj: Mujoco, model: MjModel, missing: string[]) {
     this.model = model;
     this.data = new mj.MjData(model);
-    const name = (type: string, i: number) => mj.mj_id2name(model, mj.mjtObj[type]!.value, i) || `${type.replace("mjOBJ_", "").toLowerCase()} ${i}`;
-    this.joints = Array.from({ length: model.njnt }, (_, i) => name("mjOBJ_JOINT", i));
-    this.bodies = Array.from({ length: model.nbody }, (_, i) => name("mjOBJ_BODY", i));
-    this.keyframes = Array.from({ length: model.nkey }, (_, i) => name("mjOBJ_KEY", i));
-    this.actuated = Array.from({ length: model.nu }, (_, i) => this.joints[model.actuator_trnid[i * 2]!] ?? `actuator ${i}`);
+    // names read from the model's name table: the binding's mj_id2name gives a stray string for unnamed objects
+    const table = new Uint8Array(model.names.buffer, model.names.byteOffset, model.names.length);
+    const dec = new TextDecoder();
+    const name = (adr: Int32Array, i: number, kind: string) => {
+      const a = adr[i]!;
+      let e = a;
+      while (e < table.length && table[e] !== 0) e++;
+      return e > a ? dec.decode(table.subarray(a, e)) : `${kind} ${i}`;
+    };
+    this.joints = Array.from({ length: model.njnt }, (_, i) => name(model.name_jntadr, i, "joint"));
+    this.bodies = Array.from({ length: model.nbody }, (_, i) => name(model.name_bodyadr, i, "body"));
+    this.keyframes = Array.from({ length: model.nkey }, (_, i) => name(model.name_keyadr, i, "keyframe"));
+    this.actuated = Array.from({ length: model.nu }, (_, i) => (model.actuator_trntype[i] === JOINT ? (this.joints[model.actuator_trnid[i * 2]!] ?? "") : ""));
     this.timestep = model.opt.timestep;
     this.missing = missing;
     mj.mj_forward(model, this.data);
@@ -94,16 +103,17 @@ export class Humanoid {
    * jump in targets can topple a robot that a ramp of half a second leaves standing (measured on the G1).
    */
   moveTo(targets: Record<string, number> | ArrayLike<number>, seconds = 0.5): void {
-    const from = Float64Array.from(this.data.ctrl);
-    const to = Float64Array.from(from);
-    if (isArrayLike(targets)) for (let i = 0; i < Math.min(to.length, targets.length); i++) to[i] = targets[i]!;
+    const idx: number[] = [];
+    const to: number[] = [];
+    if (isArrayLike(targets)) for (let i = 0; i < Math.min(this.data.ctrl.length, targets.length); i++) (idx.push(i), to.push(targets[i]!));
     else
       for (const [name, v] of Object.entries(targets)) {
         const i = this.actuated.indexOf(name);
         if (i < 0) throw new HumanoidError(`no actuator drives ${name}.`);
-        to[i] = v;
+        idx.push(i);
+        to.push(v);
       }
-    this.ramp = { from, to, t0: this.data.time, dur: Math.max(0, seconds) };
+    this.ramp = { idx, from: idx.map((i) => this.data.ctrl[i]!), to, t0: this.data.time, dur: Math.max(0, seconds) };
     if (seconds <= 0) this.applyRamp();
   }
 
@@ -117,14 +127,16 @@ export class Humanoid {
     if (!r) return;
     const k = r.dur > 0 ? Math.min(1, (this.data.time - r.t0) / r.dur) : 1;
     const e = k * k * (3 - 2 * k);
-    for (let i = 0; i < r.to.length; i++) this.data.ctrl[i] = r.from[i]! + (r.to[i]! - r.from[i]!) * e;
+    r.idx.forEach((i, k) => (this.data.ctrl[i] = r.from[k]! + (r.to[k]! - r.from[k]!) * e));
     if (k >= 1) this.ramp = null;
   }
 
-  /** Each actuated joint's target set to where the joint is now: the body holds its pose. */
+  /** Each actuated joint's target set to where the joint is now: the body holds its pose. Stops a running {@link moveTo}. */
   hold(): void {
     const { model, data } = this;
+    this.ramp = null;
     for (let i = 0; i < model.nu; i++) {
+      if (model.actuator_trntype[i] !== JOINT) continue;
       const j = model.actuator_trnid[i * 2]!;
       data.ctrl[i] = data.qpos[model.jnt_qposadr[j]!]!;
     }
@@ -133,7 +145,7 @@ export class Humanoid {
   /** Advances by `seconds` in steps of the model's timestep, carrying the remainder; at most `max` seconds a call (default 0.1). Returns the steps run. */
   step(seconds: number, max = 0.1): number {
     if (this.gone) return 0;
-    this.carry = Math.min(this.carry + Math.max(0, seconds), max);
+    this.carry = Math.min(this.carry + (Number.isFinite(seconds) ? Math.max(0, seconds) : 0), max);
     // counted by division, so float drift in the carry never drops a step
     const n = Math.floor(this.carry / this.timestep + 1e-6);
     for (let i = 0; i < n; i++) {
@@ -148,10 +160,21 @@ export class Humanoid {
   run(n: number, control?: (sim: Humanoid) => void): void {
     if (this.gone) return;
     for (let i = 0; i < n; i++) {
-      control?.(this);
+      // the ramp first, so a controller's output is what steps
       this.applyRamp();
+      control?.(this);
       this.mj.mj_step(this.model, this.data);
     }
+  }
+
+  /** Recomputes positions and poses from qpos without stepping time: call it after writing qpos by hand. */
+  forward(): void {
+    if (!this.gone) this.mj.mj_forward(this.model, this.data);
+  }
+
+  /** True once {@link dispose} ran; the data's arrays must not be read after that. */
+  get disposed(): boolean {
+    return this.gone;
   }
 
   /** Where a hinge or slide joint keeps its position in qpos and its velocity in qvel, or null for a name the model lacks. */

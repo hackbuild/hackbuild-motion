@@ -2839,7 +2839,7 @@ A robot from the URL of its main MJCF; every file it names is fetched beside it,
 function filesFrom(list: Iterable<File>): Promise<ModelFiles>
 ```
 
-A robot from dropped files (a folder keeps its paths): the main MJCF is the one with a worldbody that no other file includes.
+A robot from a file list: an `<input type="file" webkitdirectory>` keeps each file's path in the folder; loose files are keyed by name only, so a model whose meshes sit in a folder needs the folder picked.
 
 ```ts
 const G1: { readonly bytes: 19666440; readonly joints: readonly ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint", "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint", "right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint", "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint", "waist_yaw_joint", "waist_roll_joint", "waist_pitch_joint", "left_shoulder_pitch_joint", "left_shoulder_roll_joint", "left_shoulder_yaw_joint", "left_elbow_joint", "left_wrist_roll_joint", "left_wrist_pitch_joint", "left_wrist_yaw_joint", "right_shoulder_pitch_joint", "right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint", "right_wrist_roll_joint", "right_wrist_pitch_joint", "right_wrist_yaw_joint"]; readonly keyframe: "stand"; readonly licence: "unitree g1 model and meshes from mujoco menagerie, bsd-3-clause, copyright unitree robotics. they load at run time and are not part of this library."; readonly name: "unitree g1, 29 joints"; readonly url: "https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/98a70c569c4c1b6da467a20012f766ee1f8dc521/unitree_g1/scene.xml" }
@@ -2857,12 +2857,14 @@ class Humanoid {
   readonly missing: string[];
   readonly model: MjModel;
   readonly timestep: number;
+  readonly disposed: boolean;
   readonly moving: boolean;
   readonly rootBody: string | null;
   readonly targets: Float64Array;
   readonly time: number;
   address(joint: string): { qpos: number; qvel: number } | null;
   dispose(): void;
+  forward(): void;
   hold(): void;
   joint(name: string): { dq: number; q: number } | null;
   moveTo(targets: ArrayLike<number> | Record<string, number>, seconds?: number): void;
@@ -2909,7 +2911,9 @@ A model's state; the arrays are views on the wasm heap, live after each step.
 
 ```ts
 interface MjModel {
+  actuator_biastype: Int32Array;
   actuator_trnid: Int32Array;
+  actuator_trntype: Int32Array;
   geom_dataid: Int32Array;
   geom_group: Int32Array;
   geom_rgba: Float32Array;
@@ -2925,6 +2929,11 @@ interface MjModel {
   mesh_vert: Float32Array;
   mesh_vertadr: Int32Array;
   mesh_vertnum: Int32Array;
+  name_actuatoradr: Int32Array;
+  name_bodyadr: Int32Array;
+  name_jntadr: Int32Array;
+  name_keyadr: Int32Array;
+  names: Int8Array;
   nbody: number;
   ngeom: number;
   njnt: number;
@@ -3014,7 +3023,7 @@ interface Pose {
 A body's world pose: position x y z and quaternion w x y z, in MuJoCo's frame.
 
 ```ts
-function referencedFiles(xml: string, dirs?: { assetdir?: string; meshdir?: string; texturedir?: string }): { files: string[]; includes: string[] }
+function referencedFiles(text: string, dirs?: { assetdir?: string; meshdir?: string; texturedir?: string }): { files: string[]; includes: string[] }
 ```
 
 The files one MJCF names, split into includes and the rest, joined onto its compiler's directories.

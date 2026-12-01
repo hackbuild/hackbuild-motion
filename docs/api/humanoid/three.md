@@ -67,7 +67,7 @@ Removes the group and frees its geometries and materials.
 update(): void;
 ```
 
-Moves every mesh to its geom's pose after the last step.
+Moves every mesh to its geom's pose after the last step; does nothing once the robot is disposed.
 
 ###### Returns
 

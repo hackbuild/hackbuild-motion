@@ -43,8 +43,11 @@ export class HumanoidView {
       if (!groups.has(m.geom_group[g]!) || (type === PLANE && !o.floor)) continue;
       const geo = this.geometry(g, type);
       if (!geo) continue;
+      // a geom's own rgba wins; MuJoCo's default rgba (0.5 0.5 0.5 1) gives way to the geom's material
       const mat = m.geom_matid?.[g] ?? -1;
-      const rgba = mat >= 0 && m.mat_rgba ? m.mat_rgba.subarray(mat * 4, mat * 4 + 4) : m.geom_rgba.subarray(g * 4, g * 4 + 4);
+      const own = m.geom_rgba.subarray(g * 4, g * 4 + 4);
+      const plain = own[0] === 0.5 && own[1] === 0.5 && own[2] === 0.5 && own[3] === 1;
+      const rgba = plain && mat >= 0 && m.mat_rgba ? m.mat_rgba.subarray(mat * 4, mat * 4 + 4) : own;
       const material = new MeshStandardMaterial({ roughness: 0.6, metalness: 0.1, transparent: rgba[3]! < 1, opacity: rgba[3]! });
       material.color.setRGB(rgba[0]!, rgba[1]!, rgba[2]!);
       this.owned.push(material);
@@ -92,8 +95,9 @@ export class HumanoidView {
     }
   }
 
-  /** Moves every mesh to its geom's pose after the last step. */
+  /** Moves every mesh to its geom's pose after the last step; does nothing once the robot is disposed. */
   update(): void {
+    if (this.sim.disposed) return;
     const p = this.sim.data.geom_xpos, r = this.sim.data.geom_xmat;
     for (const { mesh, geom: g } of this.meshes) {
       const a = g * 9, b = g * 3;
