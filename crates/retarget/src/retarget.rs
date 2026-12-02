@@ -50,7 +50,7 @@ pub struct Rig {
 }
 
 /// The humanoid child used to measure a bone's direction.
-fn child_of(b: HumanBone) -> Option<HumanBone> {
+pub(crate) fn child_of(b: HumanBone) -> Option<HumanBone> {
     use HumanBone::*;
     Some(match b {
         Hips => Spine,

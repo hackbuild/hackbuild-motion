@@ -527,6 +527,36 @@ The 1.70 m reference humanoid as a skeleton with VRM bone names.
 
 ***
 
+### restForRetarget()
+
+```ts
+function restForRetarget(skeleton, clip): object;
+```
+
+The rest to measure a parsed file by, with the clip to go with it: the first frame when it is the
+better T pose (cut from the clip, [restFromFirstFrame](#restfromfirstframe)), else a T pose built from the clip
+when the file's rest is no pose a body stands in ([restFromPose](#restfrompose)), else the file as it is.
+`rest` says which. Call it between `parseBvh` and `new RetargetRig`.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `skeleton` | [`Skeleton`](#skeleton) |
+| `clip` | [`Clip`](#clip) |
+
+#### Returns
+
+`object`
+
+| Name | Type |
+| ------ | ------ |
+| `clip` | [`Clip`](#clip) |
+| `rest` | `"file"` \| `"first frame"` \| `"built"` |
+| `skeleton` | [`Skeleton`](#skeleton) |
+
+***
+
 ### restFromFirstFrame()
 
 ```ts
@@ -554,6 +584,32 @@ When the first frame is the better T pose: that frame as the rest and the clip w
   `skeleton`: [`Skeleton`](#skeleton);
 \}
   \| `null`
+
+***
+
+### restFromPose()
+
+```ts
+function restFromPose(skeleton, clip): Skeleton | null;
+```
+
+When a file's rest is no pose a body stands in (a leg more than 60 degrees off straight down, as
+where every bone rests along its joint's local axis and the standing pose lives in the rotations):
+the skeleton with a T pose built from the clip as its rest. The frame standing straightest on the
+file's world up is used, each bone turned the shortest way onto its T pose direction, so each limb
+keeps the twist the motion gives it; rest translations stay the file's. The clip stays whole.
+Null otherwise.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `skeleton` | [`Skeleton`](#skeleton) |
+| `clip` | [`Clip`](#clip) |
+
+#### Returns
+
+[`Skeleton`](#skeleton) \| `null`
 
 ***
 

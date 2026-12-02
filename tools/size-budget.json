@@ -46,9 +46,9 @@
       "dist/presence.iife.js": 15366
     },
     "@hackbuild/retarget": {
-      "main: dist/index.js bundled": 154668,
-      "dist/wasm/retarget_bg.wasm": 111212,
-      "dist/retarget.iife.js": 185347
+      "main: dist/index.js bundled": 159546,
+      "dist/wasm/retarget_bg.wasm": 114452,
+      "dist/retarget.iife.js": 190215
     },
     "@hackbuild/rig": {
       "main: dist/index.js bundled": 89029,

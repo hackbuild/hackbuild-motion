@@ -10,7 +10,7 @@ use crate::analyze::analyze;
 use crate::bvh::parse_bvh;
 use crate::floor::settle_on_floor;
 use crate::motion::HumanoidMotion;
-use crate::rest_frame::rest_from_first_frame;
+use crate::rest_frame::{rest_from_first_frame, rest_from_pose};
 use crate::retarget::{RetargetError, Rig, reference_skeleton, retarget_limb};
 use crate::skeleton::{Clip, Skeleton};
 use crate::vmd::VmdFile;
@@ -185,6 +185,33 @@ pub fn rest_from_first_frame_js(
     let s = skeleton(names, parents, rest_t, rest_r);
     let c = clip(times, rotations, translations, moves, s.len());
     rest_from_first_frame(&s, &c).map(|(skel, clip)| SkeletalClip { skel, clip })
+}
+
+/// When the rest is no pose a body stands in: the skeleton with a T pose
+/// built from the clip as its rest, and the clip whole. Otherwise undefined.
+#[wasm_bindgen(js_name = restFromPose)]
+pub fn rest_from_pose_js(
+    names: Vec<String>,
+    parents: &[i32],
+    rest_t: &[f64],
+    rest_r: &[f64],
+    times: &[f64],
+    rotations: &[f64],
+    translations: &[f64],
+    moves: &[u8],
+) -> Option<SkeletalClip> {
+    let s = skeleton(names, parents, rest_t, rest_r);
+    let c = clip(times, rotations, translations, moves, s.len());
+    // the clip stays the caller's: hand back the skeleton with no frames
+    rest_from_pose(&s, &c).map(|skel| SkeletalClip {
+        clip: Clip {
+            times: Vec::new(),
+            rotations: Vec::new(),
+            translations: Vec::new(),
+            moves: alloc::vec![false; skel.len()],
+        },
+        skel,
+    })
 }
 
 #[wasm_bindgen(js_name = referenceSkeleton)]

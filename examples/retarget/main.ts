@@ -1,4 +1,4 @@
-import { RetargetRig, analyzeMotion, load, parseBvh, parseVmd, type Clip, type Skeleton } from "@hackbuild/retarget";
+import { RetargetRig, analyzeMotion, load, parseBvh, parseVmd, restForRetarget, type Clip, type Skeleton } from "@hackbuild/retarget";
 import { skeletonFromObject3D, toAnimationClip } from "@hackbuild/retarget/three";
 import * as THREE from "three";
 import { walkBvh } from "../shared/clips.js";
@@ -83,11 +83,14 @@ onDrop(
         status(`read ${file.name}: ${Object.keys(vmd).join(", ")}. vmd needs a pmx rig to bind; this page plays bvh only.`, "warn");
         return;
       }
-      const p = parseBvh(await file.text());
+      const read = parseBvh(await file.text());
+      // the rest to measure by: the file's, a t pose kept in frame 0, or one built from the clip
+      const p = restForRetarget(read.skeleton, read.clip);
       const ys = [...p.skeleton.restT].filter((_, i) => i % 3 === 1);
       const unit = Math.max(...ys.map(Math.abs)) > 5 ? 0.01 : 1;
       play(p.skeleton, p.clip, unit, file.name);
-      status(`${file.name} retargeted. units read as ${unit === 1 ? "meters" : "centimeters"} (inferred from offsets).`, "ok");
+      const rest = { file: "", "first frame": " its first frame is a t pose and became the rest.", built: " it rests in no pose a body stands in, so a t pose was built from the clip." }[p.rest];
+      status(`${file.name} retargeted. units read as ${unit === 1 ? "meters" : "centimeters"} (inferred from offsets).${rest}`, "ok");
     } catch (e) {
       status(`could not read ${file.name}: ${(e as Error).message}`, "bad");
     }

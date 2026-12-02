@@ -4,6 +4,22 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### A rest built from the motion, 2026-12-01
+
+- retarget 0.3.0: `restFromPose(skeleton, clip)` builds a T pose from a
+  clip when the file rests in no pose a body stands in (a leg more than
+  60 degrees off straight down), as the Bandai Namco Research motion
+  sets do with every bone along its joint's local +X. The frame standing
+  straightest on the file's world up is turned bone by bone, the
+  shortest way, onto the T pose directions, so each limb keeps the
+  motion's twist; rest translations and the clip stay the file's (review:
+  the first cut took up from one frame's torso, which tilted a leaning
+  walk onto a ramp, could pick a frame lying down, and moved the path). `restForRetarget` picks the rest a parsed file is measured by:
+  a T pose kept in frame 0, a built one, or the file's. On a Bandai walk
+  read onto a person and then as G1 joint angles, the fit went from 22.1
+  to 4.5 degrees mean and the policy tracked it at 5.6 degrees (research
+  probe, measured). The retarget example takes it for a dropped file.
+
 ### A frame rate kept on a slow device, and a camera that follows, 2026-12-01
 
 - humanoid 0.8.0: `SonicDriver.advance(seconds, most)` adds at most

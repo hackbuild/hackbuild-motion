@@ -13,6 +13,7 @@ import {
   parseBvh,
   parseVmd,
   referenceSkeleton,
+  restForRetarget,
   restFromFirstFrame,
   retargetClip,
   retargetLimb,
@@ -217,6 +218,34 @@ describe("motion format", () => {
   it("finds a T pose kept in the first frame", () => {
     const { skeleton, clip } = parseBvh(BVH);
     expect(restFromFirstFrame(skeleton, clip)).toBeNull();
+  });
+
+  it("builds a T pose from the clip when the rest is no pose a body stands in", () => {
+    const ref = referenceSkeleton();
+    const n = ref.names.length;
+    // the file rests with both legs turned up (half a turn about the forward axis); its frames stand
+    const skeleton = { ...ref, restR: ref.restR.slice() };
+    for (const b of ["leftUpperLeg", "rightUpperLeg"]) skeleton.restR.set([0, 0, 1, 0], ref.names.indexOf(b) * 4);
+    const frames = 3;
+    const clip = { times: Float64Array.from({ length: frames }, (_, i) => i / 30), rotations: new Float64Array(frames * n * 4), translations: new Float64Array(frames * n * 3), moves: new Uint8Array(n) };
+    for (let f = 0; f < frames; f++) (clip.rotations.set(ref.restR, f * n * 4), clip.translations.set(ref.restT, f * n * 3));
+    // the arms hang 80 degrees down from level, so the first frame is no T pose
+    const hang = (b: string, s: number) => { const h = (s * 80 * Math.PI) / 360; for (let f = 0; f < frames; f++) clip.rotations.set([0, 0, Math.sin(h), Math.cos(h)], (f * n + ref.names.indexOf(b)) * 4); };
+    (hang("leftUpperArm", -1), hang("rightUpperArm", 1));
+    expect(restForRetarget(ref, clip).rest).toBe("file");
+    const fixed = restForRetarget(skeleton, clip);
+    expect(fixed.rest).toBe("built");
+    expect(fixed.clip).toBe(clip);
+    const rig = new RetargetRig(fixed.skeleton);
+    try {
+      const m = rig.toHumanoid(clip);
+      // standing as the T pose does: no turn on the legs in any frame
+      for (const b of ["leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"] as const) for (let f = 0; f < frames; f++) expect(Math.abs(m.rotations[b]![f * 4 + 3]!)).toBeCloseTo(1, 9);
+      // and the arms hang as the frames have them
+      expect(Math.abs(m.rotations.leftUpperArm![3]!)).toBeCloseTo(Math.cos((80 * Math.PI) / 360), 9);
+    } finally {
+      rig.dispose();
+    }
   });
 
   it("scales limb targets by length", () => {

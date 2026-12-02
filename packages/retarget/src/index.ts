@@ -143,6 +143,33 @@ export function restFromFirstFrame(skeleton: Skeleton, clip: Clip): { skeleton: 
   return r ? fromSkeletal(r) : null;
 }
 
+/**
+ * When a file's rest is no pose a body stands in (a leg more than 60 degrees off straight down, as
+ * where every bone rests along its joint's local axis and the standing pose lives in the rotations):
+ * the skeleton with a T pose built from the clip as its rest. The frame standing straightest on the
+ * file's world up is used, each bone turned the shortest way onto its T pose direction, so each limb
+ * keeps the twist the motion gives it; rest translations stay the file's. The clip stays whole.
+ * Null otherwise.
+ */
+export function restFromPose(skeleton: Skeleton, clip: Clip): Skeleton | null {
+  assertReady(PKG);
+  const r = wasm.restFromPose(skeleton.names, skeleton.parents, skeleton.restT, skeleton.restR, clip.times, clip.rotations, clip.translations, clip.moves);
+  return r ? fromSkeletal(r).skeleton : null;
+}
+
+/**
+ * The rest to measure a parsed file by, with the clip to go with it: the first frame when it is the
+ * better T pose (cut from the clip, {@link restFromFirstFrame}), else a T pose built from the clip
+ * when the file's rest is no pose a body stands in ({@link restFromPose}), else the file as it is.
+ * `rest` says which. Call it between `parseBvh` and `new RetargetRig`.
+ */
+export function restForRetarget(skeleton: Skeleton, clip: Clip): { skeleton: Skeleton; clip: Clip; rest: "file" | "first frame" | "built" } {
+  const first = restFromFirstFrame(skeleton, clip);
+  if (first) return { ...first, rest: "first frame" };
+  const built = restFromPose(skeleton, clip);
+  return built ? { skeleton: built, clip, rest: "built" } : { skeleton, clip, rest: "file" };
+}
+
 /** The 1.70 m reference humanoid as a skeleton with VRM bone names. */
 export function referenceSkeleton(): Skeleton {
   assertReady(PKG);

@@ -206,10 +206,22 @@ function referenceSkeleton(): Skeleton
 The 1.70 m reference humanoid as a skeleton with VRM bone names.
 
 ```ts
+function restForRetarget(skeleton: Skeleton, clip: Clip): { clip: Clip; rest: "file" | "first frame" | "built"; skeleton: Skeleton }
+```
+
+The rest to measure a parsed file by, with the clip to go with it: the first frame when it is the better T pose (cut from the clip, restFromFirstFrame), else a T pose built from the clip when the file's rest is no pose a body stands in (restFromPose), else the file as it is.
+
+```ts
 function restFromFirstFrame(skeleton: Skeleton, clip: Clip): { clip: Clip; skeleton: Skeleton } | null
 ```
 
 When the first frame is the better T pose: that frame as the rest and the clip without it.
+
+```ts
+function restFromPose(skeleton: Skeleton, clip: Clip): Skeleton | null
+```
+
+When a file's rest is no pose a body stands in (a leg more than 60 degrees off straight down, as where every bone rests along its joint's local axis and the standing pose lives in the rotations): the skeleton with a T pose built from the clip as its rest.
 
 ```ts
 function retargetClip(src: Skeleton, clip: Clip, dst: Skeleton, opts?: { dstUnit?: number; srcUnit?: number }): Clip
@@ -356,7 +368,7 @@ A Clip over a scene skeleton as a three.js AnimationClip, tracks bound by node n
 ### quick start
 
 ```ts
-import { analyzeMotion, load, packMotion, parseBvh, RetargetRig } from "@hackbuild/retarget";
+import { analyzeMotion, load, packMotion, parseBvh, restForRetarget, RetargetRig } from "@hackbuild/retarget";
 
 await load();
 // pick any BVH file: its bones map onto the normalized humanoid by name
@@ -366,7 +378,9 @@ input.accept = ".bvh";
 input.onchange = async () => {
   const file = input.files?.[0];
   if (!file) return;
-  const { skeleton, clip } = parseBvh(await file.text());
+  const read = parseBvh(await file.text());
+  // a t pose kept in frame 0, or a rest no body stands in, gives way to a t pose to measure by
+  const { skeleton, clip } = restForRetarget(read.skeleton, read.clip);
   const rig = new RetargetRig(skeleton); // meters per unit is guessed from the rest height
   const motion = rig.toHumanoid(clip, { settle: true });
   const found = analyzeMotion(motion);

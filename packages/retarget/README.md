@@ -2,7 +2,7 @@
 
 Move clips between any rigs through one normalized humanoid space, with readers for BVH, VMD, VPD, VRMA and Unity text clips.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/retarget)](https://www.npmjs.com/package/@hackbuild/retarget) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 154.7 kB measured](https://img.shields.io/badge/gzip-154.7%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/retarget)](https://www.npmjs.com/package/@hackbuild/retarget) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 159.5 kB measured](https://img.shields.io/badge/gzip-159.5%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 Browser status: the demo page has run in Chrome on a BVH walk written in code; no real clip file has been loaded in a browser yet.
 
@@ -34,7 +34,7 @@ It depends on `@hackbuild/rig` for the bone mapper. three.js is an optional peer
 ## Quick start
 
 ```ts
-import { analyzeMotion, load, packMotion, parseBvh, RetargetRig } from "@hackbuild/retarget";
+import { analyzeMotion, load, packMotion, parseBvh, restForRetarget, RetargetRig } from "@hackbuild/retarget";
 
 await load();
 // pick any BVH file: its bones map onto the normalized humanoid by name
@@ -44,7 +44,9 @@ input.accept = ".bvh";
 input.onchange = async () => {
   const file = input.files?.[0];
   if (!file) return;
-  const { skeleton, clip } = parseBvh(await file.text());
+  const read = parseBvh(await file.text());
+  // a t pose kept in frame 0, or a rest no body stands in, gives way to a t pose to measure by
+  const { skeleton, clip } = restForRetarget(read.skeleton, read.clip);
   const rig = new RetargetRig(skeleton); // meters per unit is guessed from the rest height
   const motion = rig.toHumanoid(clip, { settle: true });
   const found = analyzeMotion(motion);
@@ -69,7 +71,7 @@ Every motion is stored as VRM 1.0 bone names, rotations relative to a T pose, +Z
 
 ### rest and floor
 
-`restFromFirstFrame` turns a T pose kept in frame 0 into the rest, as some BVH releases do. `settleOnFloor` (or `toHumanoid(clip, { settle: true })`) moves a clip a few centimetres off the floor down onto it and leaves an airborne loop alone.
+`restForRetarget(skeleton, clip)` picks the rest to measure a parsed file by; call it between `parseBvh` and `new RetargetRig`. `restFromFirstFrame` turns a T pose kept in frame 0 into the rest, as some BVH releases do. `restFromPose` builds a T pose from the clip when the file rests in no pose a body stands in, as where every bone rests along its joint's local axis and the standing pose lives in the rotations: the frame standing straightest on the file's world up, each bone turned the shortest way onto its T pose direction, so each limb keeps the twist the motion gives it; the rest translations stay the file's. `settleOnFloor` (or `toHumanoid(clip, { settle: true })`) moves a clip a few centimetres off the floor down onto it and leaves an airborne loop alone.
 
 ### readers
 
@@ -162,8 +164,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result | label |
 |---|---|---|
-| `cargo test -p hackbuild-retarget` | 19 of 19 pass, clippy clean natively and for wasm32 | counted |
-| `npx vitest run packages/retarget` | 22 of 22 pass, one a fast-check property over the binary format | counted |
+| `cargo test -p hackbuild-retarget` | 20 of 20 pass, clippy clean natively and for wasm32 | counted |
+| `npx vitest run packages/retarget` | 23 of 23 pass, one a fast-check property over the binary format | counted |
 | a rig facing -Z, in centimeters, A pose arms, scrambled bind orientations, 5 seeded motions of 12 frames | bind then read back gives the same rotations within 1e-6 rad and hip offsets within 1e-9; limbs point as the reference body's within 1e-9 | computed |
 | a half size body | hip travel halves | computed |
 | a VMD left arm with no key, a 5 unit center key | arm 35 degrees below horizontal, hips move 0.4 m | computed |
@@ -171,6 +173,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | a three.js clip on a 1 m body onto a 60 times larger body facing the other way | same arm angle in the body frame and same share of hip height, within 1e-6; `LiveRetarget` limb directions within 1e-6 | computed |
 | `poseFrame` on that larger, turned body, middle and past the end frames, with and without keyed hips | every node's rotation and position equal the mixer's at that frame's time, within 1e-5 and 1e-4 | computed |
 | a BVH root with zero OFFSET starting crouched, hips at 60 on a 90 leg | rests at 90 | computed |
+| the reference body as a file with joint orients baked into its motion (every joint's frame turned, a rest of no rotations that no body stands in), 6 frames with one standing | `restFromPose` builds a rest that reads every frame as the original body does, within 1e-6 rad, hips within 1e-6, though the standing frame leans and is off the path, frame 0 lies down and frame 5 bows twisted; a T pose and a scrambled A pose rest are kept | computed |
+| real BVH files in a research probe, not committed: a CMU walk (the cgspeed release) and a walk and a bow from Bandai Namco Research Motiondataset 1 (CC BY-NC 4.0), onto a person, read back as G1 joint angles | `restForRetarget` takes the first frame for the CMU file and builds the rest for the Bandai files; the robot's joints fit the person within 3.4 to 7.2 degrees mean (the bow deepest), against 22 to 23 mean and 76 to 79 worst for the Bandai files on their own rest; the Bandai walk keeps a level path, its hips 0.02 hip heights from their start after 8 of travel | measured |
 | VMD foot IK key 0.1 hip heights forward, body 0.15 lower | foot on target within 1 mm, knee in front of the hip to ankle line | computed |
 | a foot IK target 3 hip heights down | straight leg of 0.83 m, no NaN | computed |
 | a face only VMD of 45 frames | 46 frames; of two blink morphs the one with more keys plays | computed |
@@ -179,7 +183,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 ### Not verified by anything
 
-- Real files: no Mixamo FBX, UAL glTF, CMU BVH, VRoid VRM, MMD VMD or VPD, VRMA or Unity clip was loaded; the readers and rigs in the tests are synthetic.
+- Real files: beyond the three BVH files above and seven VRMA clips (in the humanoid package's probe), no Mixamo FBX, UAL glTF, VRoid VRM, MMD VMD or VPD, or Unity clip was loaded; the readers and rigs in the tests are synthetic.
+- `restFromPose` takes each limb's twist from one frame, the most upright one with the arms nearest the side plane. A file whose every frame holds the arms out in front, or twisted, gets a rest twisted the same way; no such file was tried.
 - Foot IK ignores the VMD IK on and off frames and the parent of all bone.
 - Unity curves sample linearly; tangents are dropped. A generic rig whose bones rest with non identity rotations reads wrong.
 - Sorting clips into classes (idle, talk, gesture, locomotion) from file names is not written.
@@ -190,9 +195,9 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 154,668 bytes | 162,401 bytes |
-| `dist/wasm/retarget_bg.wasm` | 111,212 bytes | 116,772 bytes |
-| `dist/retarget.iife.js` (single file build) | 185,347 bytes | 194,614 bytes |
+| `dist/index.js` (main entry, imports external) | 159,546 bytes | 167,523 bytes |
+| `dist/wasm/retarget_bg.wasm` | 114,452 bytes | 120,174 bytes |
+| `dist/retarget.iife.js` (single file build) | 190,215 bytes | 199,725 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

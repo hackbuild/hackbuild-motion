@@ -7,7 +7,7 @@ use retarget::bvh::parse_bvh;
 use retarget::floor::settle_on_floor;
 use retarget::golden::sample_bvh;
 use retarget::motion::HumanoidMotion;
-use retarget::rest_frame::rest_from_first_frame;
+use retarget::rest_frame::{rest_from_first_frame, rest_from_pose};
 use retarget::retarget::{Rig, normalized_world, reference_skeleton, retarget_limb};
 use retarget::skeleton::{Clip, Skeleton};
 use retarget::vmd::{MMD_UNIT, VmdFile};
@@ -399,4 +399,170 @@ fn vmd_a_pose_comes_out_as_arms_down() {
     // the center moved 5 units along MMD z, which is -z here: 0.4 m back
     let hips = m.hips.as_ref().unwrap()[10] * rig.hips_height;
     assert!((hips.z + 0.4).abs() < 1e-6, "{hips:?}");
+}
+
+/// The same body and motion as a file whose joints rest with no rotation
+/// and whose frames are each turned by a fixed random rotation, as joint
+/// orients baked into the motion leave them: the rest is a jumble no body
+/// stands in, while every frame puts the joints where the original does.
+fn baked_orients(a: &Skeleton, clip: &Clip, r: &mut Mulberry32) -> (Skeleton, Clip) {
+    let o: Vec<Quat> = (0..a.len()).map(|_| rq(r, 3.0)).collect();
+    let frame = |j: usize, q: Quat| match a.parents[j] {
+        Some(p) => o[p].inverse().mul(q).mul(o[j]),
+        None => q.mul(o[j]),
+    };
+    let shift = |j: usize, t: Vec3| match a.parents[j] {
+        Some(p) => o[p].inverse().rotate(t),
+        None => t,
+    };
+    let b = Skeleton {
+        names: a.names.clone(),
+        parents: a.parents.clone(),
+        rest_t: (0..a.len()).map(|j| shift(j, a.rest_t[j])).collect(),
+        rest_r: vec![Quat::IDENTITY; a.len()],
+    };
+    let c = Clip {
+        times: clip.times.clone(),
+        rotations: clip
+            .rotations
+            .iter()
+            .map(|f| (0..a.len()).map(|j| frame(j, f[j])).collect())
+            .collect(),
+        translations: clip
+            .translations
+            .iter()
+            .map(|f| (0..a.len()).map(|j| shift(j, f[j])).collect())
+            .collect(),
+        moves: clip.moves.clone(),
+    };
+    (b, c)
+}
+
+/// Turns the bone's reference direction `by` radians toward `to`, about the
+/// axis square to both, so the turn is the shortest one.
+fn swing(b: HumanBone, to: Vec3, by: f64) -> Quat {
+    let c = match b {
+        HumanBone::LeftUpperArm => HumanBone::LeftLowerArm,
+        HumanBone::RightUpperArm => HumanBone::RightLowerArm,
+        HumanBone::LeftLowerArm => HumanBone::LeftHand,
+        HumanBone::RightLowerArm => HumanBone::RightHand,
+        HumanBone::LeftUpperLeg => HumanBone::LeftLowerLeg,
+        HumanBone::RightUpperLeg => HumanBone::RightLowerLeg,
+        HumanBone::LeftLowerLeg => HumanBone::LeftFoot,
+        _ => HumanBone::RightFoot,
+    };
+    let r = (reference_position(c) - reference_position(b)).normalize();
+    Quat::from_axis_angle(r.cross(to).normalize(), by)
+}
+
+#[test]
+fn a_rest_no_body_stands_in_is_built_from_the_motion() {
+    let mut r = Mulberry32::new(5);
+    let a = reference_skeleton();
+    let rig_a = Rig::new(a.clone(), None).expect("maps");
+    let mut m = random_motion(&mut r, 6);
+    // frame 3 stands: arms hanging at the sides with the elbows a little
+    // bent, legs a little apart with the knees bent, the rest as in T pose
+    let down = Vec3::new(0.0, -1.0, 0.0);
+    let stand = [
+        (
+            HumanBone::LeftUpperArm,
+            swing(HumanBone::LeftUpperArm, down, 1.4),
+        ),
+        (
+            HumanBone::RightUpperArm,
+            swing(HumanBone::RightUpperArm, down, 1.4),
+        ),
+        (
+            HumanBone::LeftLowerArm,
+            swing(HumanBone::LeftLowerArm, Vec3::Z, 0.35),
+        ),
+        (
+            HumanBone::RightLowerArm,
+            swing(HumanBone::RightLowerArm, Vec3::Z, 0.35),
+        ),
+        (
+            HumanBone::LeftUpperLeg,
+            swing(HumanBone::LeftUpperLeg, Vec3::X, 0.09),
+        ),
+        (
+            HumanBone::RightUpperLeg,
+            swing(HumanBone::RightUpperLeg, -Vec3::X, 0.09),
+        ),
+        (
+            HumanBone::LeftLowerLeg,
+            swing(HumanBone::LeftLowerLeg, -Vec3::Z, 0.17),
+        ),
+        (
+            HumanBone::RightLowerLeg,
+            swing(HumanBone::RightLowerLeg, -Vec3::Z, 0.17),
+        ),
+    ];
+    for k in m.rotations.iter_mut().flatten() {
+        (k[0], k[3]) = (Quat::IDENTITY, Quat::IDENTITY);
+    }
+    for (b, q) in stand {
+        m.rotations[b.index()].as_mut().unwrap()[3] = q;
+    }
+    // it stands leaning 5 degrees forward, partway along its path; frame 0
+    // lies on its back in a T pose, legs straight, which must not be taken
+    m.rotations[HumanBone::Hips.index()].as_mut().unwrap()[3] =
+        Quat::from_axis_angle(Vec3::X, 0.09);
+    m.rotations[HumanBone::Hips.index()].as_mut().unwrap()[0] =
+        Quat::from_axis_angle(Vec3::X, -std::f64::consts::FRAC_PI_2);
+    // frame 5 bows 80 degrees at the spine, twisted, legs straight and arms
+    // level: legs and arms alone would take it
+    for k in m.rotations.iter_mut().flatten() {
+        k[5] = Quat::IDENTITY;
+    }
+    m.rotations[HumanBone::Spine.index()].as_mut().unwrap()[5] =
+        Quat::from_axis_angle(Vec3::X, 1.4).mul(Quat::from_axis_angle(Vec3::Y, 0.5));
+    for (f, h) in m.hips.as_mut().unwrap().iter_mut().enumerate() {
+        *h = Vec3::new(
+            0.02 * f as f64,
+            -0.03 * (f == 3) as u8 as f64,
+            0.3 * f as f64,
+        );
+    }
+    let (b, clip_b) = baked_orients(&a, &rig_a.bind(&m), &mut r);
+    let (_, jumble) = b.rest_world();
+    let up = (jumble[HumanBone::Head.index()] - jumble[HumanBone::Hips.index()]).normalize();
+    let lean = [
+        (HumanBone::LeftUpperLeg, HumanBone::LeftLowerLeg),
+        (HumanBone::RightUpperLeg, HumanBone::RightLowerLeg),
+    ]
+    .map(|(u, l)| (jumble[l.index()] - jumble[u.index()]).normalize().dot(up));
+    assert!(
+        lean.iter().any(|d| *d > -0.5),
+        "both legs of the jumbled rest hang within 60 degrees of down: {lean:?}"
+    );
+    let built = rest_from_pose(&b, &clip_b).expect("a rest is built");
+    let rig_b = Rig::new(built, None).expect("maps");
+    // the file retargets as the original body does, every frame
+    let back = rig_b.to_humanoid(&clip_b);
+    let plain = rig_a.to_humanoid(&rig_a.bind(&m));
+    let mut worst: f64 = 0.0;
+    for f in 0..m.frames() {
+        let (x, y) = (normalized_world(&plain, f), normalized_world(&back, f));
+        for bone in ALL {
+            assert_eq!(plain.has(*bone), back.has(*bone));
+            if plain.has(*bone) {
+                worst = worst.max(x[bone.index()].angle_to(y[bone.index()]));
+            }
+        }
+        let (ha, hb) = (
+            plain.hips.as_ref().unwrap()[f],
+            back.hips.as_ref().unwrap()[f],
+        );
+        assert!(
+            (ha - hb).length() < 1e-6,
+            "hips at frame {f}: {ha:?} against {hb:?}"
+        );
+    }
+    assert!(worst < 1e-6, "worst {worst} rad");
+    // a rest a body stands in is kept: T pose, and a scrambled A pose
+    assert!(rest_from_pose(&a, &rig_a.bind(&m)).is_none());
+    let odd = odd_rig(&mut r);
+    let rig_odd = Rig::new(odd.clone(), None).expect("maps");
+    assert!(rest_from_pose(&odd, &rig_odd.bind(&m)).is_none());
 }
