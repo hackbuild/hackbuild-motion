@@ -448,3 +448,38 @@ describe("head level", () => {
     expect(quatPitch(pose.rotations, 0)).toBeCloseTo(a + lift, 6);
   });
 });
+
+describe("gaze following a moving target", () => {
+  // the head goal waits out the head latency once per change; a target that keeps moving must not
+  // restart that wait every frame and freeze the goal (audit I22: 0.68 s freezes at 2 rad/s)
+  for (const fps of [30, 60, 144]) {
+    it(`the head goal reaches the newest head target within the latency at ${fps} fps`, () => {
+      const g = new GazeController({ rng: seededRng(7) });
+      const state = g as unknown as { goalY: number; pendY: number; goalP: number; pendP: number };
+      const dt = 1 / fps;
+      let longest = 0;
+      let behind = 0;
+      let lastY = Number.NaN;
+      let lastP = Number.NaN;
+      const seen: number[] = [];
+      for (let f = 0; f < 3 * fps; f++) {
+        const a = 0.8 * Math.sin(2.5 * f * dt); // up to 2 rad/s across the face
+        g.setTarget([Math.sin(a) * 2, 0, Math.cos(a) * 2]);
+        g.update(dt, [0, 0, 0], 0);
+        // time the goal has sat unchanged while a newer head target waits
+        const trailing = state.goalY !== state.pendY || state.goalP !== state.pendP;
+        behind = trailing && state.goalY === lastY && state.goalP === lastP ? behind + dt : 0;
+        longest = Math.max(longest, behind);
+        lastY = state.goalY;
+        lastP = state.goalP;
+        seen.push(state.goalY);
+      }
+      // the latency is 20 to 50 ms; one frame more at 30 fps
+      expect(longest).toBeLessThan(0.05 + dt + 1e-9);
+      // and the goal does follow: it is a number, it sweeps with the target, and it ends near the head target
+      expect(typeof state.goalY).toBe("number");
+      expect(Math.max(...seen) - Math.min(...seen)).toBeGreaterThan(0.3);
+      expect(Math.abs(state.goalY - state.pendY)).toBeLessThan(0.1);
+    });
+  }
+});

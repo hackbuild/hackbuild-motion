@@ -141,7 +141,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result |
 |---|---|
-| `npx vitest run packages/presence` | 37 of 37 tests pass (counted), two fast-check properties |
+| `npx vitest run packages/presence` | 40 of 40 tests pass (counted), two fast-check properties; a head goal that reaches a target moving at up to 2 rad/s within the 20 to 50 ms latency at 30, 60 and 144 fps |
 | a target circling behind a still body | head moved under 0.02 rad per frame across the seam, and the body was asked to turn (computed) |
 | the body turning as asked at 2 rad/s, two full circles | head moved under 0.1 rad per frame (computed) |
 | eyes for random targets, seeds and modes | inside 25 degrees yaw and 10 degrees pitch from the head (property, 60 runs) |
@@ -167,8 +167,8 @@ Not verified by anything:
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 11,905 bytes | 12,500 bytes |
-| `dist/presence.iife.js` (single file build) | 15,366 bytes | 16,134 bytes |
+| `dist/index.js` (main entry, imports external) | 11,926 bytes | 12,522 bytes |
+| `dist/presence.iife.js` (single file build) | 15,386 bytes | 16,155 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

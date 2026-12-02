@@ -4,6 +4,21 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### A head that follows a moving target, 2026-12-01
+
+- presence 0.1.5: the gaze controller restarted its head latency (20 to
+  50 ms) every frame the head goal moved more than 0.03 rad, and on the
+  frame a wait ran out a new change restarted it before the waited goal
+  reached the head; a target crossing the face at 2 rad/s left the head
+  goal standing for up to 0.4 s (computed; audit I22). A goal now waits
+  out the latency once, later goals replace it without a new wait, and a
+  waited goal reaches the head first. Tests at 30, 60 and 144 fps fail on
+  the old code, on either half of the fix alone and on a head that never
+  moves. A goal that arrives while a wait runs takes what is left of it,
+  so a glance can land sooner than 20 ms, and a seeded gaze draws one
+  number fewer per such change (review). avatar-host 0.1.12
+  and motion-views 0.1.11 move pins.
+
 ### Live2D: more sample models, a newer moc named, 2026-12-01
 
 - live2d 0.5.0: six more of Live2D's sample models (Hiyori, Mark,

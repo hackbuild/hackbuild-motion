@@ -42,8 +42,8 @@
       "dist/organic.iife.js": 47091
     },
     "@hackbuild/presence": {
-      "main: dist/index.js bundled": 11905,
-      "dist/presence.iife.js": 15366
+      "main: dist/index.js bundled": 11926,
+      "dist/presence.iife.js": 15386
     },
     "@hackbuild/retarget": {
       "main: dist/index.js bundled": 159773,
@@ -57,7 +57,7 @@
     },
     "@hackbuild/avatar-host": {
       "main: dist/index.js bundled": 3840,
-      "dist/avatar-host.iife.js": 198045
+      "dist/avatar-host.iife.js": 198062
     },
     "@hackbuild/environment": {
       "main: dist/index.js bundled": 3211,
@@ -65,7 +65,7 @@
     },
     "@hackbuild/motion-views": {
       "main: dist/index.js bundled": 3266,
-      "dist/motion-views.iife.js": 223183
+      "dist/motion-views.iife.js": 223204
     },
     "@hackbuild/live2d": {
       "main: dist/index.js bundled": 17212,

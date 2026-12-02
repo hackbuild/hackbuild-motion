@@ -196,14 +196,21 @@ export class GazeController {
     hp = clamp(hp, gp - o.eyePitchDeg * DEG, gp + o.eyePitchDeg * DEG);
     hy = clamp(hy, -o.headYawLimit, o.headYawLimit);
     hp = clamp(hp, -o.headPitchDown, o.headPitchUp);
-    if (Math.abs(hy - this.pendY) > 0.03 || Math.abs(hp - this.pendP) > 0.03) {
-      this.pendY = hy;
-      this.pendP = hp;
-      this.pendAt = this.now + (o.organic ? 0.02 + 0.03 * this.rng() : 0);
-    }
+    // a waited out goal reaches the head first, so a change on the same frame cannot hold it back
     if (this.now >= this.pendAt) {
       this.goalY = this.pendY;
       this.goalP = this.pendP;
+    }
+    if (Math.abs(hy - this.pendY) > 0.03 || Math.abs(hp - this.pendP) > 0.03) {
+      // a new head goal waits out the head latency once; a goal that moves again while it waits
+      // replaces it without restarting the wait, so a moving target cannot hold the head still
+      if (this.now >= this.pendAt) this.pendAt = this.now + (o.organic ? 0.02 + 0.03 * this.rng() : 0);
+      this.pendY = hy;
+      this.pendP = hp;
+      if (this.now >= this.pendAt) {
+        this.goalY = hy;
+        this.goalP = hp;
+      }
     }
     spring(this.hy, this.goalY, o.headHalflife, dt);
     spring(this.hp, this.goalP, o.headHalflife, dt);

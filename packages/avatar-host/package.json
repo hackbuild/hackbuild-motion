@@ -1,6 +1,6 @@
 {
   "name": "@hackbuild/avatar-host",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Host a character on a three.js stage in any container: ticketed loads through @hackbuild/avatar, a follow camera, the presence frame order, a loop that pauses when hidden, and a hb-avatar-host element.",
   "type": "module",
   "license": "MIT",
@@ -46,7 +46,7 @@
     "@hackbuild/environment": "0.1.3",
     "@hackbuild/lipsync": "0.1.7",
     "@hackbuild/organic": "0.1.3",
-    "@hackbuild/presence": "0.1.4",
+    "@hackbuild/presence": "0.1.5",
     "@hackbuild/rig": "0.1.4"
   },
   "peerDependencies": {
