@@ -154,7 +154,6 @@ function frame(now: number) {
   }
   renderer.render(scene, camera);
   if (host && Math.floor(now / 250) !== Math.floor((now - 17) / 250)) {
-    const s = timer.stats();
     const m = host.motorState();
     if (slide.length > 2400) slide.splice(0, slide.length - 2400), rawSlide.splice(0, rawSlide.length - 2400);
     readout({
@@ -168,7 +167,7 @@ function frame(now: number) {
       "foot slide mm per frame p95, network paws (measured)": quantile(rawSlide, 0.95) * 1000,
       "prediction latency ms, wall clock (measured)": host.latencyMs,
       "network ms per run (measured)": host.evalMs,
-      "fps p50 (measured)": s.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
     });
   }
   requestAnimationFrame(frame);

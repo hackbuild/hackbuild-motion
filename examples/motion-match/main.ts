@@ -112,7 +112,7 @@ function frame(now: number) {
       transitions: mm.last.transitions,
       "contact foot slide mm per frame p95 (measured)": quantile(slides, 0.95) * 1000,
       "database build ms (measured)": buildMs,
-      "fps p50 (measured)": s.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
       "matcher work ms p95 (measured)": s.workMsP95,
     });
   }

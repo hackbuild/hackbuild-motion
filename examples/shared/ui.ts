@@ -98,7 +98,10 @@ export class FrameTimer {
   private last = 0;
   readonly intervals: number[] = [];
   readonly work: number[] = [];
-  constructor(private readonly keep = 600) {}
+  private readonly keep: number;
+  constructor(keep = 600) {
+    this.keep = keep;
+  }
   /** call at the top of a frame with the rAF time */
   tick(now: number): void {
     if (this.last) this.intervals.push(now - this.last);
@@ -112,6 +115,22 @@ export class FrameTimer {
     this.work.push(performance.now() - t);
     if (this.work.length > this.keep) this.work.shift();
     return v;
+  }
+  /**
+   * Frames a second over the last `ms` of frames (2 s by default), for a live readout: the stats keep
+   * the last 600 frames, which at 13 frames a second is 46 s, so their median hides a device slowing.
+   */
+  recentFps(ms = 2000): number {
+    let sum = 0;
+    let n = 0;
+    for (let i = this.intervals.length - 1; i >= 0 && sum < ms; i--) {
+      const d = this.intervals[i]!;
+      // longer than the window is a pause (a hidden tab draws nothing), not a frame
+      if (d > ms) continue;
+      sum += d;
+      n++;
+    }
+    return sum > 0 ? (n * 1000) / sum : 0;
   }
   reset(): void {
     this.intervals.length = 0;

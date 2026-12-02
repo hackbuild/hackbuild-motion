@@ -132,7 +132,7 @@ function frame(now: number) {
   controls.update();
   renderer.render(scene, camera);
   if (robot && Math.round(now / 250) !== Math.round((now - 16) / 250))
-    readout({ "pelvis height m (measured)": robot.pose("pelvis")?.pos[2] ?? 0, "getting back up": gettingUp() ? "yes" : "no", "sim time s (computed)": robot.time, "fps p50 (measured)": timer.stats().fpsP50, ...(driver ? { "policy ms a tick (measured)": driver.inferenceMs, "share of real time (computed)": driver.pace.share } : { "step ms p95 (measured)": timer.stats().workMsP95 }) });
+    readout({ "pelvis height m (measured)": robot.pose("pelvis")?.pos[2] ?? 0, "getting back up": gettingUp() ? "yes" : "no", "sim time s (computed)": robot.time, "fps, last 2 s (measured)": timer.recentFps(), ...(driver ? { "policy ms a tick (measured)": driver.inferenceMs, "share of real time (computed)": driver.pace.share } : { "step ms p95 (measured)": timer.stats().workMsP95 }) });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

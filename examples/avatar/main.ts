@@ -121,7 +121,7 @@ function frame(now: number) {
       "missing required": avatar.humanoid?.report.missingRequired.join(" ") || "none",
       "head height m (measured)": avatar.humanoid?.headHeight ?? 0,
       "load ms (measured)": loadMs,
-      "fps p50 (measured)": s.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
       "mixer and avatar work ms p95 (measured)": s.workMsP95,
     });
   }

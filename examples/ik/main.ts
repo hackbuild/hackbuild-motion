@@ -96,7 +96,7 @@ function frame(now: number) {
       "chain end error mm (measured)": chainErr * 1000,
       "foot locked": lock.locked ? "yes" : "no",
       "locked foot drift mm, worst, solved foot (measured)": lockedSlide * 1000,
-      "fps p50 (measured)": s.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
       "ik work ms p95 (measured)": s.workMsP95,
     });
   }

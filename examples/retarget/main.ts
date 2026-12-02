@@ -120,7 +120,7 @@ function frame(now: number) {
       findings,
       "retarget ms (measured)": retargetMs,
       "lowest toe y mm (measured)": minToe * 1000,
-      "fps p50 (measured)": s.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
       "mixer work ms p95 (measured)": s.workMsP95,
     });
   }

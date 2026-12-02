@@ -248,7 +248,7 @@ function frame(t: number) {
       "open (computed)": f.open,
       vowels: Object.entries(f.vowels).map(([k, x]) => `${k} ${x.toFixed(2)}`).join(" "),
       "word events (measured)": words,
-      "fps p50 (measured)": s.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
       "lipsync work ms p95 (measured)": s.workMsP95,
     });
   }

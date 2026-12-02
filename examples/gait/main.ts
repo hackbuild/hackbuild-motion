@@ -79,7 +79,7 @@ function frame(now: number) {
       "duty (computed)": s.duty,
       "planted toe slide mm, worst (measured)": slide * 1000,
       "legs out of reach (measured)": `${unreached} of ${legFrames}`,
-      "fps p50 (measured)": st.fpsP50,
+      "fps, last 2 s (measured)": timer.recentFps(),
       "gait work ms p95 (measured)": st.workMsP95,
     });
   }
