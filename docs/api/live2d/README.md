@@ -820,7 +820,8 @@ The `Live2DCubismCore` global the core script defines.
 | `Utils.hasBlendMultiplicativeBit` | (`flags`) => `boolean` | - |
 | `Utils.hasIsInvertedMaskBit` | (`flags`) => `boolean` | - |
 | `Utils.hasIsVisibleBit` | (`flags`) => `boolean` | - |
-| <a id="property-version"></a> `Version` | `object` | - |
+| <a id="property-version"></a> `Version` | `object` | `csmGetLatestMocVersion` is the newest moc format the core reads (5.1.0 answers 5, Cubism 5.0). |
+| `Version.csmGetLatestMocVersion?` | () => `number` | - |
 | `Version.csmGetVersion` | () => `number` | - |
 
 ***
@@ -1569,6 +1570,26 @@ Adds Live2D's Cubism Core to the page once and resolves to it; a core already on
 #### Returns
 
 `Promise`\<[`CubismCore`](#cubismcore)\>
+
+***
+
+### mocVersion()
+
+```ts
+function mocVersion(moc): number | null;
+```
+
+The format version a .moc3 declares in its header (the byte after "MOC3"), or null for no moc3 header.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `moc` | `ArrayBuffer` |
+
+#### Returns
+
+`number` \| `null`
 
 ***
 

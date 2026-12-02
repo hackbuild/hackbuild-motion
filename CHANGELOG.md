@@ -4,6 +4,18 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Live2D: more sample models, a newer moc named, 2026-12-01
+
+- live2d 0.5.0: six more of Live2D's sample models (Hiyori, Mark,
+  Natori, Rice, Mao, Wanko) were opened on the demo page and compared
+  by eye with Live2D's own web sample (SDK 5-r.4, Core 5.1.0) on the same
+  files; each draws as Live2D's runtime does. Ren, a Cubism 5.3 model,
+  was refused as "damaged or newer than the core"; `openModel` now reads
+  the moc's format version from its header (`mocVersion`, exported) and
+  says "Ren.moc3 is a cubism 5.3 model. the cubism core 5.1.0 opens
+  models up to cubism 5.2.", from the core's `csmGetLatestMocVersion`
+  (format 5 covers Cubism 5.0 to 5.2; 5.3 models need Cubism Core 6.0).
+
 ### lipsync takes any newer bellows, 2026-12-01
 
 - lipsync 0.1.7: the optional peer is `bellows-voice >=0.7.3`, with no

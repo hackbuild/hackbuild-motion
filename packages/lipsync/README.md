@@ -169,7 +169,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | file | gzip (measured) | ceiling |
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 6,389 bytes | 6,708 bytes |
-| `dist/lipsync.iife.js` (single file build) | 10,130 bytes | 10,636 bytes |
+| `dist/lipsync.iife.js` (single file build) | 10,127 bytes | 10,633 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

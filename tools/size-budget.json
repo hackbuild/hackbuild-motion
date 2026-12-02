@@ -24,7 +24,7 @@
     },
     "@hackbuild/lipsync": {
       "main: dist/index.js bundled": 6389,
-      "dist/lipsync.iife.js": 10130
+      "dist/lipsync.iife.js": 10127
     },
     "@hackbuild/motion-match": {
       "main: dist/index.js bundled": 64828,
@@ -68,8 +68,8 @@
       "dist/motion-views.iife.js": 223183
     },
     "@hackbuild/live2d": {
-      "main: dist/index.js bundled": 16867,
-      "dist/live2d.iife.js": 15801
+      "main: dist/index.js bundled": 17212,
+      "dist/live2d.iife.js": 16157
     },
     "@hackbuild/humanoid": {
       "main: dist/index.js bundled": 11756,

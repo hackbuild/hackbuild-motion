@@ -4346,7 +4346,7 @@ interface CubismCore {
   Moc: { prototype: { hasMocConsistency?(buffer: ArrayBuffer): number | boolean }; fromArrayBuffer(buffer: ArrayBuffer): CoreMoc | null };
   Model: { fromMoc(moc: CoreMoc): CoreModel | null };
   Utils: { hasBlendAdditiveBit(flags: number): boolean; hasBlendMultiplicativeBit(flags: number): boolean; hasIsInvertedMaskBit(flags: number): boolean; hasIsVisibleBit(flags: number): boolean };
-  Version: { csmGetVersion(): number };
+  Version: { csmGetLatestMocVersion?(): number; csmGetVersion(): number };
 }
 ```
 
@@ -4497,6 +4497,12 @@ function loadCubismCore(o?: CoreOptions): Promise<CubismCore>
 ```
 
 Adds Live2D's Cubism Core to the page once and resolves to it; a core already on the page is used as is.
+
+```ts
+function mocVersion(moc: ArrayBuffer): number | null
+```
+
+The format version a .moc3 declares in its header (the byte after "MOC3"), or null for no moc3 header.
 
 ```ts
 interface Model3 {

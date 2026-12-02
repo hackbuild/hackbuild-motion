@@ -2,7 +2,7 @@
 
 Show a Live2D Cubism model in a canvas and drive its expressions, motions, gaze and mouth.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/live2d)](https://www.npmjs.com/package/@hackbuild/live2d) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 16.9 kB measured](https://img.shields.io/badge/gzip-16.9%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/live2d)](https://www.npmjs.com/package/@hackbuild/live2d) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 17.2 kB measured](https://img.shields.io/badge/gzip-17.2%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 ## What it does
 
@@ -123,8 +123,10 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result |
 |---|---|
-| `npx vitest run packages/live2d` | 30 of 30 tests pass: paths, a model by a relative url, a stored zip with a macOS folder skipped, a deflated entry, settings groups, model finding and its errors, a missing texture, each segment type, a free bezier, fades, loops, the three expression blends, a frame's params, motions crossing and an idle following, a short motion ending once, expressions fading out from where they were, parts and blink factors by fade, pose groups and their fade (0.1 s steps of a 0.4 s FadeInTime: the new part 0.25, 0.5, 0.75, 1, the old 1, 1, 0.5, 0, links alike; a link shared by two parts takes the more opaque), the blink, the gaze, the breath, physics inputs, rest, a swing that settles, a held tilt and Reflect, the fit (counted) |
+| `npx vitest run packages/live2d` | 32 of 32 tests pass: a moc's format version, a model newer than the core named by its Cubism version, paths, a model by a relative url, a stored zip with a macOS folder skipped, a deflated entry, settings groups, model finding and its errors, a missing texture, each segment type, a free bezier, fades, loops, the three expression blends, a frame's params, motions crossing and an idle following, a short motion ending once, expressions fading out from where they were, parts and blink factors by fade, pose groups and their fade (0.1 s steps of a 0.4 s FadeInTime: the new part 0.25, 0.5, 0.75, 1, the old 1, 1, 0.5, 0, links alike; a link shared by two parts takes the more opaque), the blink, the gaze, the breath, physics inputs, rest, a swing that settles, a held tilt and Reflect, the fit (counted) |
 | 0.3.0, physics on haru (4 chains: front, side and back hair, scarf), headless Chrome on an Apple M1 | a head turn swings the hair params to their stops and back past 0, settled within 0.03 by 2.4 s; the hair trails the head on screen (AngleX +30 moves the head 4.9 px left, a positive back hair value moves the hair 1.0 px right, and the turn gives a positive value first); still 60.5 frames a second (measured) |
+| 0.5.0, six more of Live2D's sample models (Hiyori, Mark, Natori, Rice, Mao, Wanko; Cubism 3.0 to 5.0 mocs) on the motion site's page, beside Live2D's own web sample (Cubism SDK for Web 5-r.4, its framework unchanged) on the same files and Cubism Core 5.1.0, headless Chrome | each opens and draws as Live2D's runtime draws it: clipped eyes, hair shading, blush, Natori's credit tag, Wanko's base; Mao's second idle shows two spheres whose multiply and screen colours change, her first idle none, in both (looked at) |
+| 0.5.0, Ren, a Cubism 5.3 sample (moc format 6) | refused before the core reads it: "Ren.moc3 is a cubism 5.3 model. the cubism core 5.1.0 opens models up to cubism 5.2." (Core 5.1.0 answers 5 for its newest format, measured; format 5 covers Cubism 5.0 to 5.2); Cubism 5.3 models need Cubism Core 6.0 (Live2D's current framework does too), and cubism.live2d.com serves 5.1.0 |
 | 0.4.0, haru's Tap motion on the motion site's page, headless Chrome, frames from the page's own screencast | the clasped hands give way to the arms at the sides over about half a second, no frame with neither (looked at) |
 | 0.3.0, a haru moc with 4,000 bytes overwritten | refused before the core reads it: "could not check ... damaged or newer than the core"; the sound moc opens and disposes (measured) |
 | 0.2.0, split into one file per layer: haru again from its URL and from a zip, Cubism Core 5.1.0, headless Chrome on an Apple M1 | opens with the moc consistency check now run, expression f04 with the look and mouth, the Tap motion switching the arm pose group, 60 frames a second (measured) |
@@ -134,7 +136,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 - Physics is written from the file's fields, not from Live2D's runtime, and no reference ran beside it: the swing's strength and timing may differ from the Cubism Editor's preview (a quick head turn takes haru's hair to its stops). Wind and physics output types other than angle are untested on a real model.
 - Pose groups switch when a motion more than half in raises a part. The fade (the new part in over FadeInTime, the old whole until the new is half in) is written from the format's description, not compared with Live2D's own runtime.
-- Only one model has been opened; Cubism 4 and 5 features beyond multiply and screen colours (offscreen blending, newer mask modes) are untested.
+- Seven sample models have been opened (Cubism 3.0 to 5.0 mocs) and six compared by eye with Live2D's runtime, still frames only. Cubism 5.3 models do not open: they need Cubism Core 6.0 where cubism.live2d.com serves 5.1.0, and their blend modes and offscreen drawing are not in this renderer.
 - Nobody has watched it at real frame rate in a visible browser; the checks are headless shots and pixel counts.
 - Motion sound files and user data files are ignored.
 
@@ -142,8 +144,8 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 16,867 bytes | 17,710 bytes |
-| `dist/live2d.iife.js` (single file build) | 15,801 bytes | 16,591 bytes |
+| `dist/index.js` (main entry, imports external) | 17,212 bytes | 18,072 bytes |
+| `dist/live2d.iife.js` (single file build) | 16,157 bytes | 16,964 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

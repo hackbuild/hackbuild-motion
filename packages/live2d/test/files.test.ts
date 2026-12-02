@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Live2DError, findModel, joinPath, modelFromFiles, modelFromUrl, readZip, settingsGroup } from "@hackbuild/live2d";
+import { Live2DError, findModel, mocVersion, openModel, type CubismCore, joinPath, modelFromFiles, modelFromUrl, readZip, settingsGroup } from "@hackbuild/live2d";
 
 /** A zip with stored (uncompressed) entries, built here so no fixture ships. */
 function storedZip(files: Record<string, string>): ArrayBuffer {
@@ -120,5 +120,33 @@ describe("urls", () => {
     } finally {
       g.location = had;
     }
+  });
+});
+
+describe("moc versions", () => {
+  const moc = (v: number) => new Uint8Array([0x4d, 0x4f, 0x43, 0x33, v, 0, 0, 0]).buffer;
+  const core = (latest: number) =>
+    ({
+      Version: { csmGetVersion: () => (5 << 24) | (1 << 16), csmGetLatestMocVersion: () => latest },
+      Moc: { fromArrayBuffer: () => null, prototype: { hasMocConsistency: () => 0 } },
+      Model: { fromMoc: () => null },
+      Utils: {} as CubismCore["Utils"],
+    }) as CubismCore;
+
+  test("reads the format version from the header", () => {
+    expect(mocVersion(moc(6))).toBe(6);
+    expect(mocVersion(new TextEncoder().encode("not a moc").buffer)).toBeNull();
+    expect(mocVersion(new ArrayBuffer(2))).toBeNull();
+  });
+
+  test("a model newer than the core is named by its cubism version, not called damaged", () => {
+    expect(() => openModel(core(5), moc(6), "Ren")).toThrow("Ren.moc3 is a cubism 5.3 model. the cubism core 5.1.0 opens models up to cubism 5.2.");
+    expect(() => openModel(core(3), moc(4), "Old")).toThrow("Old.moc3 is a cubism 4.2 model. the cubism core 5.1.0 opens models up to cubism 4.1.");
+    // a core that cannot say its newest format goes straight to the consistency check
+    const older = core(5);
+    delete (older.Version as { csmGetLatestMocVersion?: unknown }).csmGetLatestMocVersion;
+    expect(() => openModel(older, moc(6), "Ren")).toThrow(/could not check Ren.moc3/);
+    // a format the core reads goes on to its consistency check
+    expect(() => openModel(core(5), moc(5), "Mao")).toThrow(/could not check Mao.moc3: it is damaged/);
   });
 });

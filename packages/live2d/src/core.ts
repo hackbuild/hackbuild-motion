@@ -69,7 +69,8 @@ export interface CoreMoc {
 
 /** The `Live2DCubismCore` global the core script defines. */
 export interface CubismCore {
-  Version: { csmGetVersion(): number };
+  /** `csmGetLatestMocVersion` is the newest moc format the core reads (5.1.0 answers 5, Cubism 5.0). */
+  Version: { csmGetVersion(): number; csmGetLatestMocVersion?(): number };
   /** `hasMocConsistency` is on the prototype in cores from 4.2 on, and answers 1 for a sound moc. */
   Moc: { fromArrayBuffer(buffer: ArrayBuffer): CoreMoc | null; prototype: { hasMocConsistency?(buffer: ArrayBuffer): number | boolean } };
   Model: { fromMoc(moc: CoreMoc): CoreModel | null };
@@ -133,9 +134,23 @@ export function coreVersion(core: CubismCore): string {
   return `${(v >>> 24) & 0xff}.${(v >>> 16) & 0xff}.${v & 0xffff}`;
 }
 
+/** The Cubism Editor versions each moc format version covers, first and last, from Cubism Core's moc version constants. */
+const MOC_CUBISM: Record<number, [string, string]> = { 1: ["3.0", "3.2"], 2: ["3.3", "3.3"], 3: ["4.0", "4.1"], 4: ["4.2", "4.2"], 5: ["5.0", "5.2"], 6: ["5.3", "5.3"] };
+const cubismOf = (v: number, end: 0 | 1) => MOC_CUBISM[v]?.[end] ?? `moc version ${v}`;
+
+/** The format version a .moc3 declares in its header (the byte after "MOC3"), or null for no moc3 header. */
+export function mocVersion(moc: ArrayBuffer): number | null {
+  const b = new Uint8Array(moc, 0, Math.min(5, moc.byteLength));
+  return b.length === 5 && b[0] === 0x4d && b[1] === 0x4f && b[2] === 0x43 && b[3] === 0x33 ? b[4]! : null;
+}
+
 /** Reads a .moc3 with the core and makes one model from it; `release` frees both. */
 export function openModel(core: CubismCore, moc: ArrayBuffer, name: string): { model: CoreModel; release(): void } {
   const v = coreVersion(core);
+  // a newer format than the core reads is named as such, before the consistency check calls it damaged
+  const file = mocVersion(moc);
+  const latest = core.Version.csmGetLatestMocVersion?.();
+  if (file !== null && latest !== undefined && file > latest) throw new Live2DError(`${name}.moc3 is a cubism ${cubismOf(file, 0)} model. the cubism core ${v} opens models up to cubism ${cubismOf(latest, 1)}.`);
   const check = core.Moc.prototype.hasMocConsistency;
   if (check && !check.call(core.Moc.prototype, moc)) throw new Live2DError(`the cubism core ${v} could not check ${name}.moc3: it is damaged or newer than the core.`);
   const m = core.Moc.fromArrayBuffer(moc);

@@ -1,4 +1,4 @@
-export { CUBISM_CORE_URL, CUBISM_CORE_LICENCE, Live2DError, loadCubismCore, coreVersion, openModel, type CubismCore, type CoreModel, type CoreParameters, type CoreOptions } from "./core.js";
+export { CUBISM_CORE_URL, CUBISM_CORE_LICENCE, Live2DError, loadCubismCore, coreVersion, mocVersion, openModel, type CubismCore, type CoreModel, type CoreParameters, type CoreOptions } from "./core.js";
 export { readZip, type ModelFiles } from "./zip.js";
 export { filesFrom, findModel, modelFromFiles, modelFromUrl, joinPath, settingsGroup, type ModelSource, type Model3, type MotionRef } from "./files.js";
 export { parseMotion, curveValue, sampleMotion, parseExpression, blendExpression, ease, type Motion, type Curve, type MotionFrame, type Expression, type ExpressionBlend } from "./motion.js";
