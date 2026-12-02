@@ -566,3 +566,17 @@ fn a_rest_no_body_stands_in_is_built_from_the_motion() {
     let rig_odd = Rig::new(odd.clone(), None).expect("maps");
     assert!(rest_from_pose(&odd, &rig_odd.bind(&m)).is_none());
 }
+
+#[test]
+fn a_motion_with_no_frames_reads_as_rest() {
+    // a keyed bone with no frames, as a file with a zero frame count gives
+    let mut m = HumanoidMotion::empty(Vec::new());
+    m.rotations[HumanBone::Head.index()] = Some(Vec::new());
+    m.hips = Some(Vec::new());
+    assert_eq!(m.rotation(HumanBone::Head, 0), Quat::IDENTITY);
+    let f = analyze(&m);
+    assert_eq!(f.duration, 0.0);
+    assert!(f.head_pitch.is_finite() && f.energy.is_finite());
+    assert_eq!(settle_on_floor(&mut m), 0.0);
+    assert_eq!(HumanoidMotion::unpack(&m.pack()), Some(m));
+}

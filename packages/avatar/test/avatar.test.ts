@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { referenceRest } from "@hackbuild/rig";
 import { TextureIndex, alternates, categorize, checkRedistribution, guessUnit, load, partLabel, probeFbx, sniffFormat } from "../src/index.js";
-import { ExpressionRig, HeadHider, Wardrobe, loadAvatar, managerForFiles, repairMaterials, roughnessFromShininess } from "../src/three.js";
+import { ExpressionRig, HeadHider, Wardrobe, loadAvatar, managerForFiles, normalizeHumanoid, repairMaterials, roughnessFromShininess } from "../src/three.js";
+import type { HumanBone } from "@hackbuild/rig/bones";
 import { vrmHook } from "../src/vrm.js";
 import { MIXAMO, UAL, buildGlb, humanoidJoints } from "./glb.js";
 
@@ -192,6 +193,77 @@ describe("loading into the normalized space", () => {
     expect(infl("eyeBlinkLeft")).toBe(0);
   });
 
+  // a centimeter A pose rig stood on +z; `twist` gives each bone a local frame of its own, as exported rigs have
+  const zUpRig = (twist: boolean, splayDeg = 0): THREE.Object3D => {
+    const joints = humanoidJoints(ref(), MIXAMO, { prefix: "mixamorig:", aPoseDeg: 40, scale: 100, rootName: "Armature" });
+    const at = new Map(joints.map((j) => [j.name, new THREE.Vector3(...j.p)]));
+    const made = new Map<string, THREE.Object3D>();
+    for (const j of joints) {
+      const o = j.parent === null ? new THREE.Group() : new THREE.Bone();
+      o.name = j.name;
+      o.position.copy(at.get(j.name)!).sub(j.parent === null ? new THREE.Vector3() : at.get(j.parent)!);
+      if (j.parent !== null) made.get(j.parent)!.add(o);
+      made.set(j.name, o);
+    }
+    const splay = (splayDeg * Math.PI) / 180;
+    made.get("mixamorig:LeftUpLeg")!.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), splay);
+    made.get("mixamorig:RightUpLeg")!.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -splay);
+    const model = made.get("Armature")!;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    if (twist)
+      model.traverse((o) => {
+        if (!(o as THREE.Bone).isBone) return;
+        const r = new THREE.Quaternion(rnd(), rnd(), rnd(), rnd()).normalize();
+        o.quaternion.multiply(r);
+        const ri = r.clone().invert();
+        for (const c of o.children) {
+          c.position.applyQuaternion(ri);
+          c.quaternion.premultiply(ri);
+        }
+      });
+    model.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+    return model;
+  };
+  const standsInParent = (model: THREE.Object3D, parent: THREE.Object3D, straightLegs = false) => {
+    const h = normalizeHumanoid(model, { straightLegs });
+    expect(h.root.parent).toBe(parent);
+    parent.updateMatrixWorld(true);
+    const p = (b: HumanBone) => parent.worldToLocal(h.bones[b]!.getWorldPosition(new THREE.Vector3()));
+    expect(p("head").sub(p("hips")).normalize().y).toBeGreaterThan(0.99);
+    expect(p("leftUpperArm").x).toBeGreaterThan(0);
+    expect(p("leftLowerArm").sub(p("leftUpperArm")).normalize().x).toBeCloseTo(1, 5);
+    expect(p("rightLowerArm").sub(p("rightUpperArm")).normalize().x).toBeCloseTo(-1, 5);
+    expect(Math.min(p("leftToes").y, p("rightToes").y)).toBeCloseTo(0, 5);
+    if (straightLegs) for (const side of ["left", "right"] as const) expect(p(`${side}LowerLeg`).sub(p(`${side}UpperLeg`)).normalize().y).toBeCloseTo(-1, 5);
+    else expect(h.headHeight).toBeCloseTo(ref().head![1] - ref().leftToes![1], 3);
+  };
+
+  it("stands a z up model in a turned parent's space", () => {
+    const parent = new THREE.Group();
+    parent.quaternion.setFromAxisAngle(new THREE.Vector3(1, 1, 0).normalize(), 2.1);
+    parent.position.set(2, 1, -3);
+    const model = zUpRig(false);
+    parent.add(model);
+    standsInParent(model, parent);
+  });
+
+  it("stands straightened legs on the floor", () => {
+    const parent = new THREE.Group();
+    parent.quaternion.setFromAxisAngle(new THREE.Vector3(1, 1, 0).normalize(), 2.1);
+    const model = zUpRig(true, 20);
+    parent.add(model);
+    standsInParent(model, parent, true);
+  });
+
+  it("lifts the arms in the space of a parent with a non uniform scale", () => {
+    const parent = new THREE.Group();
+    parent.scale.set(1, 2, 0.5);
+    const model = zUpRig(true);
+    parent.add(model);
+    standsInParent(model, parent);
+  });
+
   it("wraps a UAL style GLB already in meters", async () => {
     const a = await loadAvatar(buildGlb({ joints: humanoidJoints(ref(), UAL) }));
     expect(a.humanoid!.report.missingRequired).toEqual([]);
@@ -236,6 +308,12 @@ describe("loading into the normalized space", () => {
     expect(checkRedistribution(a.vrm!.meta as never, { modified: true }).ok).toBe(false);
     expect(checkRedistribution(a.vrm!.meta as never, { modified: false }).ok).toBe(true);
     a.update(1 / 60);
+    // three-vrm copies only rotations from its normalized rig to the file's bones, which the skin follows
+    expect(a.head!.head).not.toBe(a.bones.head);
+    expect(a.head!.head.name).toBe(UAL.head);
+    const under: string[] = [];
+    for (let o: THREE.Object3D | null = a.head!.head; o; o = o.parent) under.push(o.name);
+    expect(under).not.toContain("VRMHumanoidRig");
   });
 });
 

@@ -47,7 +47,8 @@ export function normalizeHumanoid(model: Object3D, opts: NormalizeOptions = {}):
   const mapped = mapObject3D(model);
   if (opts.deform) for (const d of mapped.report.deform) mapped.bones[d.bone] = mapped.nodes[d.node]!;
   if (mapped.report.missingRequired.length) throw new Error(`avatar: missing required bones: ${mapped.report.missingRequired.join(", ")}.`);
-  const rest = restOf(mapped.bones);
+  // measured where the wrapper will sit: the model's parent's space
+  const rest = restOf(mapped.bones, model.parent);
   if (!rest) throw new Error("avatar: rest analysis needs hips, head and both arms.");
   const fix: { tPoseArms?: boolean; straightLegs?: boolean } = {};
   if (opts.tPoseArms !== undefined) fix.tPoseArms = opts.tPoseArms;
@@ -58,6 +59,6 @@ export function normalizeHumanoid(model: Object3D, opts: NormalizeOptions = {}):
   const root = applyRestFix(model, mapped.bones, { ...rest, scale: 1, floor: (rest.floor / rest.scale) * s }, fix);
   root.updateMatrixWorld(true);
   const head = mapped.bones.head!.getWorldPosition(new Vector3());
-  const rootY = root.parent ? root.parent.getWorldPosition(new Vector3()).y : 0;
-  return { root, model, bones: mapped.bones, report: mapped.report, rest, headHeight: head.y - rootY };
+  if (root.parent) root.parent.worldToLocal(head);
+  return { root, model, bones: mapped.bones, report: mapped.report, rest, headHeight: head.y };
 }

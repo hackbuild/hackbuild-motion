@@ -48,7 +48,11 @@ pub fn reference_pose(m: &HumanoidMotion, f: usize) -> ([Vec3; 55], [Quat; 55]) 
     let n = normalized_world(m, f);
     let skel = reference_skeleton();
     let mut wp = [Vec3::ZERO; 55];
-    let hips_off = m.hips.as_ref().map_or(Vec3::ZERO, |h| h[f]);
+    let hips_off = m
+        .hips
+        .as_ref()
+        .and_then(|h| h.get(f).copied())
+        .unwrap_or(Vec3::ZERO);
     let hh = reference_position(Hips).y;
     for i in 0..55 {
         wp[i] = match skel.parents[i] {

@@ -4,6 +4,35 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Audit fixes: parent space, malformed motion, the VRM head, 2026-12-02
+
+- rig 0.1.5, avatar 0.1.9: `normalizeHumanoid` measured the rest in world
+  space and applied the fix under the model's parent, so a Z up model
+  under a turned parent stood with up at -0.50 (audit I25). `restOf`
+  takes a space to measure in, `normalizeHumanoid` measures in the
+  parent's, and `applyRestFix` turns the arm and leg lifts in that space
+  from local rotations, so a parent with a non uniform scale lifts the arm
+  to 1.0 along x, not 0.94 (review). With `straightLegs` the feet stand on
+  y = 0 again after the legs straighten; a 20 degree splay left them 5.4
+  cm under it (review, older than this change). `headHeight` is read in
+  the parent's space.
+- avatar 0.1.9: the first person hider scaled three-vrm's normalized
+  head, which three-vrm copies only rotations from, so nothing hid on a
+  VRM (audit I26). A VRM result carries `skinHead`, the file's head
+  bone, and the hider scales that. The avatar page's check now asks that
+  a skin or a mesh follows the scaled bone and that its world scale drops
+  a hundredfold; it read back the scale it had just set.
+- retarget 0.3.2: a motion with no frames and a keyed bone, or a packed
+  header claiming more frames than its bytes (2^30 wrapped the length
+  check on wasm32), trapped the wasm, and the trap left the object
+  borrowed (audit I28, review). Both read as rest or null now. A throw
+  while building the second rig in `retargetClip`, `retargetAnimation`
+  or `LiveRetarget` frees the first (audit I31).
+- organic 0.1.4: `CascadeBank.velocity`, `stage` and `target` past the
+  bank read 0 instead of trapping (audit I28).
+- presence 0.1.6, lipsync 0.1.8, avatar-host 0.1.13, motion-views 0.1.12
+  move pins. Tests fail on the old code for each fix.
+
 ### A head that follows a moving target, 2026-12-01
 
 - presence 0.1.5: the gaze controller restarted its head latency (20 to

@@ -34,10 +34,13 @@ impl HumanoidMotion {
     pub fn has(&self, b: HumanBone) -> bool {
         self.rotations[b.index()].is_some()
     }
+    /// Bone `b`'s rotation at frame `f`; the identity when the bone is not
+    /// keyed or the frame is past its keys (a motion with no frames).
     pub fn rotation(&self, b: HumanBone, f: usize) -> Quat {
         self.rotations[b.index()]
             .as_ref()
-            .map_or(Quat::IDENTITY, |r| r[f])
+            .and_then(|r| r.get(f).copied())
+            .unwrap_or(Quat::IDENTITY)
     }
 
     /// Binary form: `HBM1`, frame count, a 64 bit mask of keyed bones, a hips
@@ -84,9 +87,10 @@ impl HumanoidMotion {
         let n = u32_at(4) as usize;
         let mask = u64::from_le_bytes(bytes[8..16].try_into().unwrap());
         let has_hips = u32_at(16) != 0;
-        let keyed = mask.count_ones() as usize;
-        let need = 20 + 4 * (n + keyed * n * 4 + if has_hips { n * 3 } else { 0 });
-        if bytes.len() < need {
+        // in u64: on wasm32 a large frame count wrapped usize and passed the length check
+        let floats =
+            (n as u64) * (1 + 4 * u64::from(mask.count_ones()) + if has_hips { 3 } else { 0 });
+        if (bytes.len() as u64) < 20 + 4 * floats {
             return None;
         }
         let mut o = 20;

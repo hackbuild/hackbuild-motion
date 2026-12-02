@@ -64,9 +64,11 @@ export function fromVrm(vrm: VRM, opts: VrmHookOptions = {}): VrmResult {
   if (opts.combineSkeletons !== false) VRMUtils.combineSkeletons(vrm.scene);
   VRMUtils.rotateVRM0(vrm);
   vrm.scene.updateMatrixWorld(true);
+  const skinHead = vrm.humanoid.getRawBoneNode("head");
   return {
     root: vrm.scene,
     bones: vrmBones(vrm),
+    ...(skinHead ? { skinHead } : {}),
     expressions: vrmExpressionSink(vrm),
     update: (dt) => vrm.update(dt),
     meta: vrmMeta(vrm),

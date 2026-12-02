@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import * as THREE from "three";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   type HumanoidMotion,
   RetargetRig,
@@ -385,6 +385,47 @@ describe("three adapter", () => {
     const b = p(dst, "mixamorigRightForeArm").sub(p(dst, "mixamorigRightArm")).normalize();
     expect(a.distanceTo(b)).toBeLessThan(1e-6);
     live.dispose();
+  });
+
+  it("frees the first rig when the second cannot be built", () => {
+    const ref = referenceSkeleton();
+    const n = ref.names.length;
+    const clip = { times: Float64Array.of(0), rotations: new Float64Array(n * 4), translations: Float64Array.from(ref.restT), moves: new Uint8Array(n) };
+    const bad = { names: ["root", "body"], parents: Int32Array.of(-1, 0), restT: Float64Array.of(0, 0, 0, 0, 1, 0), restR: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1) };
+    const notHuman = new THREE.Group();
+    const body = new THREE.Bone();
+    body.name = "body";
+    notHuman.add(body);
+    const spy = vi.spyOn(RetargetRig.prototype, "dispose");
+    try {
+      expect(() => retargetClip(ref, clip, bad)).toThrow();
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(() => new LiveRetarget(mixamoBody(1, 0), notHuman)).toThrow();
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(() => retargetAnimation(new THREE.AnimationClip("idle", 1, []), mixamoBody(1, 0), notHuman)).toThrow();
+      expect(spy).toHaveBeenCalledTimes(3);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("analyzes and packs a motion with no frames", () => {
+    const empty: HumanoidMotion = { times: new Float64Array(0), rotations: { head: new Float64Array(0) } };
+    const f = analyzeMotion(empty);
+    expect(f.duration).toBe(0);
+    expect(Number.isFinite(f.energy)).toBe(true);
+    expect(unpackMotion(packMotion(empty))!.times.length).toBe(0);
+  });
+
+  it("refuses a packed header that claims more frames than its bytes", () => {
+    for (const frames of [0x40000000, 0x10000000, 0xffffffff]) {
+      const b = new Uint8Array(20);
+      b.set([72, 66, 77, 49]);
+      new DataView(b.buffer).setUint32(4, frames, true);
+      expect(unpackMotion(b)).toBeNull();
+    }
+    // the wasm still works after
+    expect(packMotion({ times: Float64Array.of(0, 0.1), rotations: { head: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1]) } }).length).toBeGreaterThan(20);
   });
 
   it("retargetClip on plain skeletons keeps reference poses", () => {

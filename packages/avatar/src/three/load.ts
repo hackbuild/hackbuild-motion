@@ -30,6 +30,8 @@ export interface VrmHook {
 export interface VrmResult {
   root: Object3D;
   bones: Partial<Record<HumanBone, Object3D>>;
+  /** The head bone the skin follows, when `bones` are a rig that copies only rotations to it (three-vrm's normalized bones); the first person hider scales this one. */
+  skinHead?: Object3D;
   expressions: ExpressionSink;
   update(dt: number): void;
   meta: unknown;
@@ -164,7 +166,8 @@ export async function loadAvatar(src: AvatarSource, opts: LoadOptions = {}): Pro
     expressions = new ExpressionRig(model);
   }
   const wardrobe = Wardrobe.from(root);
-  const head = bones.head ? new HeadHider(bones.head) : null;
+  const headBone = vrm?.skinHead ?? bones.head;
+  const head = headBone ? new HeadHider(headBone) : null;
   return {
     format,
     dialect,

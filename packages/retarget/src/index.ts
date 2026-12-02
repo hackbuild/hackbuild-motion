@@ -224,7 +224,13 @@ export class RetargetRig {
 /** Retargets `clip` from one skeleton onto another. */
 export function retargetClip(src: Skeleton, clip: Clip, dst: Skeleton, opts: { srcUnit?: number; dstUnit?: number } = {}): Clip {
   const a = new RetargetRig(src, opts.srcUnit === undefined ? {} : { unit: opts.srcUnit });
-  const b = new RetargetRig(dst, opts.dstUnit === undefined ? {} : { unit: opts.dstUnit });
+  let b: RetargetRig;
+  try {
+    b = new RetargetRig(dst, opts.dstUnit === undefined ? {} : { unit: opts.dstUnit });
+  } catch (e) {
+    a.dispose();
+    throw e;
+  }
   try {
     return b.bind(a.toHumanoid(clip));
   } finally {

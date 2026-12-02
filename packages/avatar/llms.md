@@ -677,6 +677,7 @@ interface VrmResult {
   expressions: ExpressionSink;
   meta: unknown;
   root: Object3D;
+  skinHead?: Object3D<Object3DEventMap>;
   vrm: unknown;
   update(dt: number): void;
 }

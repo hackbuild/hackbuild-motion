@@ -764,13 +764,14 @@ A VRM as the loader hands it back: root, bones, expressions, the per frame updat
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-bones-2"></a> `bones` | `Partial`\<`Record`\<[`HumanBone`](index.md#humanbone), `Object3D`\>\> |
-| <a id="property-expressions-1"></a> `expressions` | [`ExpressionSink`](#expressionsink) |
-| <a id="property-meta"></a> `meta` | `unknown` |
-| <a id="property-root-2"></a> `root` | `Object3D` |
-| <a id="property-vrm-2"></a> `vrm` | `unknown` |
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-bones-2"></a> `bones` | `Partial`\<`Record`\<[`HumanBone`](index.md#humanbone), `Object3D`\>\> | - |
+| <a id="property-expressions-1"></a> `expressions` | [`ExpressionSink`](#expressionsink) | - |
+| <a id="property-meta"></a> `meta` | `unknown` | - |
+| <a id="property-root-2"></a> `root` | `Object3D` | - |
+| <a id="property-skinhead"></a> `skinHead?` | `Object3D`\<`Object3DEventMap`\> | The head bone the skin follows, when `bones` are a rig that copies only rotations to it (three-vrm's normalized bones); the first person hider scales this one. |
+| <a id="property-vrm-2"></a> `vrm` | `unknown` | - |
 
 #### Methods
 

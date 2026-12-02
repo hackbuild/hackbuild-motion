@@ -26,6 +26,18 @@ await load();
 const { renderer, scene, camera, controls } = stage([0, 1, 0], 3);
 const fpCam = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
 let avatar: Avatar | null = null;
+// bones some skin follows: scaling one of them, or a node a mesh hangs from, is what hides the head
+const skinBones = new Set<THREE.Object3D>();
+const headScale = new THREE.Vector3();
+const headScaleBefore = new THREE.Vector3();
+let headFollowed = false;
+const meshUnder = (o: THREE.Object3D): boolean => {
+  let found = false;
+  o.traverse((c) => {
+    if ((c as THREE.Mesh).isMesh) found = true;
+  });
+  return found;
+};
 let mixer: THREE.AnimationMixer | null = null;
 const timer = new FrameTimer();
 let loadMs = 0;
@@ -38,6 +50,12 @@ async function open(src: string | File) {
   const w = await loadWeight(src, { label: name, licence: "", sha256: "" }, (n, total) => status(`${name}: ${mb(n)} of ${total ? mb(total) : "unknown"}.`));
   status(`parsing ${name}.`);
   avatar = await loadAvatar(w.bytes, { name, vrm: vrmHook() });
+  skinBones.clear();
+  avatar.root.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (m.isSkinnedMesh) for (const b of m.skeleton.bones) skinBones.add(b);
+  });
+  headFollowed = !!avatar.head && (skinBones.has(avatar.head.head) || meshUnder(avatar.head.head));
   loadMs = performance.now() - t0;
   scene.add(avatar.root);
   mixer = new THREE.AnimationMixer(avatar.root);
@@ -107,8 +125,10 @@ function frame(now: number) {
     fpCam.lookAt(head.x, head.y, head.z + 2);
     fpCam.aspect = camera.aspect;
     fpCam.updateProjectionMatrix();
+    avatar.head.head.getWorldScale(headScaleBefore);
     avatar.head.during(() => {
-      headHiddenInFp = avatar!.head!.head.scale.x <= avatar!.head!.scale * 1.0001 || !avatar!.head!.head.visible;
+      const node = avatar!.head!.head;
+      headHiddenInFp = headFollowed && node.getWorldScale(headScale).x < 0.01 * headScaleBefore.x;
       renderer.render(scene, fpCam);
     });
   } else renderer.render(scene, camera);
@@ -162,7 +182,7 @@ if (auto) {
     fp.checked = true;
     await sleep(1500);
     const shot = renderer.domElement.toDataURL("image/png").length;
-    check(r, "avatar: the head hider in a first person camera", a.head && headHiddenInFp ? "pass" : "fail", a.head ? `head scaled away during the first person draw: ${headHiddenInFp}; frame ${shot} png chars (whether it looks right needs a person)` : "no head hider");
+    check(r, "avatar: the head hider in a first person camera", a.head && headHiddenInFp ? "pass" : "fail", a.head ? `a head bone the skin or a mesh follows, scaled away during the first person draw: ${headHiddenInFp}; frame ${shot} png chars (whether it looks right needs a person)` : "no head hider");
     fp.checked = false;
     finish(r, Object.values(r.checks).some((c) => c.status === "fail") ? "fail" : "pass");
   } catch (e) {

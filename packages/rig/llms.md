@@ -327,7 +327,7 @@ Where the wasm comes from: a URL or path to fetch, a Response, the bytes, or a c
 function applyRestFix(root: Object3D, bones: Partial<Record<HumanBone, Object3D>>, report: RestReport, opts?: RestFixOptions): Group
 ```
 
-Wraps `root` in a group that faces it +Z, scales it to meters and puts its feet on y = 0, then lifts A pose arms into the T pose.
+Wraps `root` in a group that faces it +Z, scales it to meters and puts its feet on y = 0 in the space of its parent, then lifts A pose arms into the T pose.
 
 ```ts
 function chainsOf(root: Object3D): { chains: LimbChain[]; nodes: Object3D<Object3DEventMap>[] }
@@ -362,10 +362,10 @@ interface RestFixOptions {
 Options of `applyRestFix`.
 
 ```ts
-function restOf(bones: Partial<Record<HumanBone, Object3D>>): RestReport | null
+function restOf(bones: Partial<Record<HumanBone, Object3D>>, space?: Object3D<Object3DEventMap> | null): RestReport | null
 ```
 
-Rest analysis of mapped bones at their current world positions.
+Rest analysis of mapped bones at their current positions, in world space or, given `space`, in that object's local space.
 
 ## Examples
 

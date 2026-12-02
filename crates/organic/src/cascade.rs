@@ -176,8 +176,11 @@ impl CascadeBank {
         self.values[i] = v;
     }
 
-    /// The output's velocity, units per second.
+    /// The output's velocity, units per second; 0 for a channel past the bank.
     pub fn velocity(&self, i: usize) -> f64 {
+        if i >= self.channels {
+            return 0.0;
+        }
         let n = self.order;
         let b = i * n + n - 1;
         if n > 1 {
@@ -187,13 +190,17 @@ impl CascadeBank {
         }
     }
 
-    /// Stage `k` (0 first, `order - 1` the output) of channel `i`.
+    /// Stage `k` (0 first, `order - 1` the output) of channel `i`; 0 past the bank.
     pub fn stage(&self, i: usize, k: usize) -> f64 {
+        if i >= self.channels || k >= self.order {
+            return 0.0;
+        }
         self.x[i * self.order + k]
     }
 
+    /// Channel `i`'s target; 0 past the bank.
     pub fn target(&self, i: usize) -> f64 {
-        self.goal[i]
+        self.goal.get(i).copied().unwrap_or(0.0)
     }
 
     /// Every channel's target, from a slice as long as the bank or shorter.
@@ -325,5 +332,16 @@ mod tests {
         assert_eq!(b.values[1], 3.0);
         assert_eq!(b.velocity(1), 0.0);
         b.snap(9, 1.0);
+    }
+
+    #[test]
+    fn reads_past_the_bank_are_zero() {
+        let b = CascadeBank::new(2, 60.0, 6);
+        assert_eq!(b.velocity(5), 0.0);
+        assert_eq!(b.stage(5, 0), 0.0);
+        assert_eq!(b.target(5), 0.0);
+        // one channel, so stage 6 of channel 0 is past the bank, not channel 1's first stage
+        let one = CascadeBank::new(1, 60.0, 6);
+        assert_eq!(one.stage(0, 6), 0.0);
     }
 }

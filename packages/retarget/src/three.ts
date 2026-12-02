@@ -188,7 +188,13 @@ export function retargetAnimation(anim: AnimationClip, srcRoot: Object3D, dstRoo
   const dst = skeletonFromObject3D(dstRoot);
   const clip = sampleAnimationClip(anim, srcRoot, src, opts.fps ?? 30);
   const a = new RetargetRig(src.skeleton, opts.srcUnit === undefined ? {} : { unit: opts.srcUnit });
-  const b = new RetargetRig(dst.skeleton, opts.dstUnit === undefined ? {} : { unit: opts.dstUnit });
+  let b: RetargetRig;
+  try {
+    b = new RetargetRig(dst.skeleton, opts.dstUnit === undefined ? {} : { unit: opts.dstUnit });
+  } catch (e) {
+    a.dispose();
+    throw e;
+  }
   try {
     return toAnimationClip(b.bind(a.toHumanoid(clip)), dst, opts.name ?? anim.name);
   } finally {
@@ -216,7 +222,12 @@ export class LiveRetarget {
     this.src = skeletonFromObject3D(srcRoot);
     this.dst = skeletonFromObject3D(dstRoot);
     this.a = new RetargetRig(this.src.skeleton, opts.srcUnit === undefined ? {} : { unit: opts.srcUnit });
-    this.b = new RetargetRig(this.dst.skeleton, opts.dstUnit === undefined ? {} : { unit: opts.dstUnit });
+    try {
+      this.b = new RetargetRig(this.dst.skeleton, opts.dstUnit === undefined ? {} : { unit: opts.dstUnit });
+    } catch (e) {
+      this.a.dispose();
+      throw e;
+    }
     this.wr = new Float64Array(this.src.nodes.length * 4);
     this.wp = new Float64Array(this.src.nodes.length * 3);
   }

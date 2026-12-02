@@ -42,7 +42,9 @@ function applyRestFix(
 ```
 
 Wraps `root` in a group that faces it +Z, scales it to meters and puts its
-feet on y = 0, then lifts A pose arms into the T pose. Returns the group.
+feet on y = 0 in the space of its parent, then lifts A pose arms into the T
+pose. `report` is measured in that space: `restOf(bones, root.parent)`.
+Returns the group.
 
 #### Parameters
 
@@ -108,16 +110,19 @@ model has any; otherwise every named node.
 ### restOf()
 
 ```ts
-function restOf(bones): RestReport | null;
+function restOf(bones, space?): RestReport | null;
 ```
 
-Rest analysis of mapped bones at their current world positions.
+Rest analysis of mapped bones at their current positions, in world space or,
+given `space`, in that object's local space. `applyRestFix` needs the report
+in the space of the model's parent.
 
 #### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `bones` | `Partial`\<`Record`\<[`HumanBone`](bones.md#humanbone), `Object3D`\>\> |
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `bones` | `Partial`\<`Record`\<[`HumanBone`](bones.md#humanbone), `Object3D`\>\> | `undefined` |
+| `space?` | `Object3D`\<`Object3DEventMap`\> \| `null` | `null` |
 
 #### Returns
 

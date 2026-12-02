@@ -1,11 +1,11 @@
 {
   "about": "gzip level 9 bytes (measured) per published file; CI fails when a file moves more than 5 percent from its row. Rewrite with node tools/lint-packages.mjs --update-budget after a reviewed change.",
-  "measured": "2026-12-01",
+  "measured": "2026-12-02",
   "margin": 0.05,
   "packages": {
     "@hackbuild/avatar": {
       "main: dist/index.js bundled": 5627,
-      "dist/avatar.iife.js": 153076
+      "dist/avatar.iife.js": 153466
     },
     "@hackbuild/bake": {
       "main: dist/index.js bundled": 205156,
@@ -37,27 +37,27 @@
       "dist/motion-net.iife.js": 48598
     },
     "@hackbuild/organic": {
-      "main: dist/index.js bundled": 46530,
-      "dist/wasm/organic_bg.wasm": 27822,
-      "dist/organic.iife.js": 47091
+      "main: dist/index.js bundled": 46784,
+      "dist/wasm/organic_bg.wasm": 27837,
+      "dist/organic.iife.js": 47350
     },
     "@hackbuild/presence": {
       "main: dist/index.js bundled": 11926,
       "dist/presence.iife.js": 15386
     },
     "@hackbuild/retarget": {
-      "main: dist/index.js bundled": 159773,
-      "dist/wasm/retarget_bg.wasm": 114686,
-      "dist/retarget.iife.js": 190447
+      "main: dist/index.js bundled": 160029,
+      "dist/wasm/retarget_bg.wasm": 114705,
+      "dist/retarget.iife.js": 190740
     },
     "@hackbuild/rig": {
       "main: dist/index.js bundled": 89355,
       "dist/wasm/rig_bg.wasm": 57436,
-      "dist/rig.iife.js": 90552
+      "dist/rig.iife.js": 90946
     },
     "@hackbuild/avatar-host": {
       "main: dist/index.js bundled": 3840,
-      "dist/avatar-host.iife.js": 198062
+      "dist/avatar-host.iife.js": 198456
     },
     "@hackbuild/environment": {
       "main: dist/index.js bundled": 3211,
@@ -65,7 +65,7 @@
     },
     "@hackbuild/motion-views": {
       "main: dist/index.js bundled": 3266,
-      "dist/motion-views.iife.js": 223204
+      "dist/motion-views.iife.js": 223591
     },
     "@hackbuild/live2d": {
       "main: dist/index.js bundled": 17212,
