@@ -5,16 +5,17 @@
 // render returns the same spans from 0. The span shape is copied here
 // structurally, so this file imports nothing from bellows and the package
 // runs without it installed. The span shape was read from bellows-voice
-// 0.7.3 and is unchanged in 0.8.0, the npm release the optional peer
-// dependency pins, on bellowsjs 0.5.0.
+// 0.7.3 and is unchanged in 0.8.0; the optional peer takes 0.7.3 and any
+// later release, and bellows-voice brings its own bellowsjs range, so a
+// page on the newest bellows installs beside this package.
 import type { OculusViseme } from "@hackbuild/rig/expressions";
 import type { SpeechEvent } from "./index.js";
 
-/** The bellows-voice npm release the optional peer pins; the commit is its gitHead. */
+/** The bellows-voice npm release the span shape was checked against (the peer takes it and later); the commit is its gitHead. */
 export const BELLOWS_VOICE_VERSION = "0.8.0";
-/** The git commit of the pinned bellows-voice release. */
+/** The git commit of that bellows-voice release. */
 export const BELLOWS_VOICE_COMMIT = "ac30dc229f492ecb6bd80b2ea0f71c6a370b368c";
-/** The bellowsjs version bellows-voice 0.8.0 runs on. */
+/** The bellowsjs version the span shape was first read on; bellows-voice declares its own bellowsjs range. */
 export const BELLOWSJS_VERSION = "0.5.0";
 
 /** One timed sound, as bellows-voice's `SungSpan`: a single IPA phoneme or a `beat:` id, seconds. */

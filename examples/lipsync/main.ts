@@ -126,6 +126,8 @@ function loadBellows(): Promise<BellowsMods> {
   bellows ??= (async () => {
     status("loading bellowsjs 0.5.0 and bellows-voice 0.8.0 (code mit, no weights).");
     const [core, voice, view] = await Promise.all([
+      // the cdn's build of bellows-voice 0.8.0 imports bellowsjs 0.5.0; the page boots that same copy,
+      // since a second copy would not hold the voice. an npm install shares one bellowsjs, the newest
       import(/* @vite-ignore */ `${CDN}bellowsjs@0.5.0/+esm`),
       import(/* @vite-ignore */ `${CDN}bellows-voice@0.8.0/+esm`),
       import(/* @vite-ignore */ `${CDN}bellows-voice@0.8.0/dist/view.js/+esm`),

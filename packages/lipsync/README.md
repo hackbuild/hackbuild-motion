@@ -18,13 +18,13 @@ Move a character's mouth from speech timings or the audio level, out to Oculus v
 npm install @hackbuild/lipsync
 ```
 
-It depends on `@hackbuild/rig` for the one expression and viseme table. It needs no three.js and no Web Audio: you pass levels or analyser arrays.
+It depends on `@hackbuild/rig` for the one expression and viseme table. It needs no three.js and no Web Audio: you pass levels or analyser arrays. Nothing here imports bellows: the two bellows subpaths read its plans and frames by shape, so the peer is a floor with no ceiling, and bellows-voice brings its own bellowsjs range. Install whichever bellows release your page runs. npm leaves prereleases out of a range: for a bellows-voice prerelease, add it to your package.json `overrides`.
 
-| subpath | drives it | pin |
+| subpath | drives it | peer range |
 |---|---|---|
 | `@hackbuild/lipsync` | speech events, audio level | none |
-| `@hackbuild/lipsync/bellows` | `bellows-voice` plans (optional peer, structural types only) | 0.8.0, `bellowsjs` 0.5.0 |
-| `@hackbuild/lipsync/articulatory` | `bellows-voice` articulator frames, probe or `TractModel` (optional peer, structural types only) | 0.8.0 |
+| `@hackbuild/lipsync/bellows` | `bellows-voice` plans (optional peer, structural types only) | 0.7.3 and later |
+| `@hackbuild/lipsync/articulatory` | `bellows-voice` articulator frames, probe or `TractModel` (optional peer, structural types only) | `TractModel` 0.7.3 and later; the probe (`articulatorProbe`) 0.8.0 and later |
 
 ## Quick start
 
@@ -115,7 +115,7 @@ The full reference is in [docs/api/lipsync](../../docs/api/lipsync/README.md).
 | timeline and driver | any JavaScript runtime | no DOM, no Web Audio, runs in Node |
 | audio level | an `AnalyserNode` you make | pass its arrays to `rms` and `bandsFromSpectrum` |
 | system voice timings | `speechSynthesis` word boundary events | Chrome gave 17 word events for one line (measured); other browsers unknown |
-| bellows voice | Web Audio, bellows-voice 0.8.0 | runs on the demo page from the npm CDN |
+| bellows voice | Web Audio, bellows-voice 0.7.3 or later | the demo page loads 0.8.0 from the npm CDN on bellowsjs 0.5.0, the copy the CDN's build of it imports; from npm one bellowsjs is shared |
 | single file build | `dist/lipsync.iife.js` | `HackbuildLipsync` global, no wasm, runs from file:// |
 
 ## Errors and troubleshooting
@@ -137,7 +137,7 @@ Nothing in this package throws: unknown phonemes give `sil`, and an empty timeli
 
 ## Changelog and licences
 
-Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LICENSE](../../LICENSE)); this README is CC-BY-4.0 with its code samples also MIT. bellows-voice and bellowsjs are MIT, installed by you as optional peers.
+Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LICENSE](../../LICENSE)); this README is CC-BY-4.0 with its code samples also MIT. bellows-voice and bellowsjs are MIT, installed by you; bellows-voice is an optional peer.
 
 ## What is verified, and what is not
 
@@ -155,6 +155,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | a real engine track, frames reading the viseme of the labelled phoneme | 48 of 90 sounding frames (measured) |
 | a 2D face from Chrome system voice word events in headless Chrome | mouth open on 200 frames (measured) |
 | the bellows articulator probe in Chrome | open on 293 of 371 frames, lips shut on 30 (measured) |
+| a page with bellows-voice 0.8.0 and bellowsjs 0.5.2, the newest on npm on 2026-12-01, installs beside this package (npm 11, no peer conflict; 0.1.6 refused it with ERESOLVE), its spans in Node give one event per sounding span, the lips shut on m, and a page bundled with them boots the voice plugin in headless Chrome and drives lipsync from its plan | 33 spans, 31 events; in the page 27 spans, 26 events, lips shut twice (measured) |
 
 ### Not verified by anything
 
@@ -168,7 +169,7 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 | file | gzip (measured) | ceiling |
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 6,389 bytes | 6,708 bytes |
-| `dist/lipsync.iife.js` (single file build) | 10,090 bytes | 10,594 bytes |
+| `dist/lipsync.iife.js` (single file build) | 10,130 bytes | 10,636 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

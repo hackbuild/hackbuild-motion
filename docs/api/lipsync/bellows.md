@@ -69,7 +69,7 @@ accented beat and is ignored.
 const BELLOWS_VOICE_COMMIT: "ac30dc229f492ecb6bd80b2ea0f71c6a370b368c" = "ac30dc229f492ecb6bd80b2ea0f71c6a370b368c";
 ```
 
-The git commit of the pinned bellows-voice release.
+The git commit of that bellows-voice release.
 
 ***
 
@@ -79,7 +79,7 @@ The git commit of the pinned bellows-voice release.
 const BELLOWS_VOICE_VERSION: "0.8.0" = "0.8.0";
 ```
 
-The bellows-voice npm release the optional peer pins; the commit is its gitHead.
+The bellows-voice npm release the span shape was checked against (the peer takes it and later); the commit is its gitHead.
 
 ***
 
@@ -89,7 +89,7 @@ The bellows-voice npm release the optional peer pins; the commit is its gitHead.
 const BELLOWSJS_VERSION: "0.5.0" = "0.5.0";
 ```
 
-The bellowsjs version bellows-voice 0.8.0 runs on.
+The bellowsjs version the span shape was first read on; bellows-voice declares its own bellowsjs range.
 
 ## Functions
 

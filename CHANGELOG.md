@@ -4,6 +4,18 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### lipsync takes any newer bellows, 2026-12-01
+
+- lipsync 0.1.7: the optional peer is `bellows-voice >=0.7.3`, with no
+  ceiling, and the `bellowsjs` peer is gone. lipsync imports nothing from
+  bellows (it reads plans and frames by shape) and bellows-voice declares
+  its own bellowsjs range, but 0.1.6 pinned both exactly, so a page with
+  the newest bellowsjs (0.5.2) met an npm peer conflict (ERESOLVE,
+  measured). bellows-voice 0.8.0 on bellowsjs 0.5.2 now installs beside
+  it and its spans read as before (measured). On the npm CDN, the build
+  of bellows-voice 0.8.0 imports bellowsjs 0.5.0, so the demo boots that
+  copy. A tool test keeps every peer outside @hackbuild a range. avatar-host 0.1.11 and motion-views 0.1.10 move pins.
+
 ### Live2D pose switches fade, 2026-12-01
 
 - live2d 0.4.0: a pose group switch fades over the pose file's
