@@ -2,11 +2,11 @@
 
 Bring any humanoid or legged skeleton into one normalized space: bone name mapping with no per rig table, limb chains, rest pose analysis, and the expression and viseme table.
 
-[![npm](https://img.shields.io/npm/v/@hackbuild/rig)](https://www.npmjs.com/package/@hackbuild/rig) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 89.0 kB measured](https://img.shields.io/badge/gzip-89.0%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
+[![npm](https://img.shields.io/npm/v/@hackbuild/rig)](https://www.npmjs.com/package/@hackbuild/rig) [![licence MIT](https://img.shields.io/badge/licence-MIT-blue)](../../LICENSE) ![gzip 89.4 kB measured](https://img.shields.io/badge/gzip-89.4%20kB-blue) ![types included](https://img.shields.io/badge/types-included-blue)
 
 ## What it does
 
-- Maps source bone names to the 55 VRM 1.0 humanoid bones by rules (`mapRig`), for Mixamo, VRoid, Unreal, Rigify, 3ds Max Biped, SMPL, MMD and generic names, and reports what is missing, unmapped or ambiguous.
+- Maps source bone names to the 55 VRM 1.0 humanoid bones by rules (`mapRig`), for VRM 1.0 names, Mixamo, VRoid, Unreal, Rigify, 3ds Max Biped, SMPL, MMD and generic names, and reports what is missing, unmapped or ambiguous.
 - Finds limb chains on quadrupeds and other rigs (`limbChains`): four legs, tail, ears, spine, neck and head, each with a measured pole.
 - Measures a rest pose (`analyzeRest`): which way it faces, its units, its floor, and the rotations that turn it to +Z and lift A pose arms into a T pose.
 - Holds one expression and viseme table: the 18 VRM expressions, ARKit 52, the 15 Oculus visemes, morph name aliases and composites, and `resolveExpressions` to bind them to a model's morphs.
@@ -136,9 +136,9 @@ Changes are in the repository [CHANGELOG](../../CHANGELOG.md). Code is MIT ([LIC
 
 | check | result | label |
 |---|---|---|
-| `cargo test -p hackbuild-rig` | 19 of 19 pass, clippy clean natively and for wasm32 | counted |
+| `cargo test -p hackbuild-rig` | 22 of 22 pass, clippy clean natively and for wasm32 | counted |
 | `npx vitest run packages/rig` | 11 of 11 pass, one a fast-check property over node order and namespaces | counted |
-| name set corpus | all 15 required bones map on 11 name sets (Mixamo with and without the prefix, Quaternius UAL, Unreal 5 with twist, IK and metacarpal bones, VRoid, Meshy humanoid, CMU BVH, 3ds Max Biped, Rigify deform bones, SMPL, MMD); Xsens and Character Creator spot checks pass | computed |
+| name set corpus | all 15 required bones map on 11 name sets (Mixamo with and without the prefix, Quaternius UAL, Unreal 5 with twist, IK and metacarpal bones, VRoid, Meshy humanoid, CMU BVH, 3ds Max Biped, Rigify deform bones, SMPL, MMD); Xsens and Character Creator spot checks pass; VRM 1.0 names, all 55 with the 30 finger segments, map to themselves; a VRM 0.x or Unity thumb (proximal, intermediate, distal) reads one segment up, to VRM 1.0's metacarpal, proximal and distal | computed |
 | shuffled sets | six sets reshuffled 20 times each, with namespaces and an FBX style duplicate child, map the same | computed |
 | Meshy dog rig | the humanoid mapper reports missing bones; the chain finder returns four legs, tail, ears, neck and spine in order | computed |
 | rest analysis | golden trace bit identical between native and wasm; a turned, centimeter, A pose model comes out facing +Z with level arms and toes on y = 0 | measured |
@@ -155,9 +155,9 @@ Not verified by anything:
 
 | file | gzip (measured) | ceiling |
 |---|---|---|
-| `dist/index.js` (main entry, imports external) | 89,029 bytes | 93,480 bytes |
-| `dist/wasm/rig_bg.wasm` | 57,198 bytes | 60,057 bytes |
-| `dist/rig.iife.js` (single file build) | 90,229 bytes | 94,740 bytes |
+| `dist/index.js` (main entry, imports external) | 89,355 bytes | 93,822 bytes |
+| `dist/wasm/rig_bg.wasm` | 57,436 bytes | 60,307 bytes |
+| `dist/rig.iife.js` (single file build) | 90,552 bytes | 95,079 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

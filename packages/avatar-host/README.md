@@ -199,7 +199,7 @@ Not verified by anything:
 | file | gzip (measured) | ceiling |
 |---|---|---|
 | `dist/index.js` (main entry, imports external) | 3,840 bytes | 4,032 bytes |
-| `dist/avatar-host.iife.js` (single file build) | 197,768 bytes | 207,656 bytes |
+| `dist/avatar-host.iife.js` (single file build) | 198,045 bytes | 207,947 bytes |
 
 Measured 2026-12-01 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than

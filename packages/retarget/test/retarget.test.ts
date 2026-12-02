@@ -248,6 +248,16 @@ describe("motion format", () => {
     }
   });
 
+  it("maps every VRM bone of the reference skeleton to itself, fingers included", () => {
+    const ref = referenceSkeleton();
+    const rig = new RetargetRig(ref);
+    try {
+      expect(rig.bones()).toEqual(ref.names);
+    } finally {
+      rig.dispose();
+    }
+  });
+
   it("scales limb targets by length", () => {
     expect(retargetLimb([0, 0, 0], [0, -0.8, 0], 0.8, [1, 1, 0], 0.4)).toEqual([1, 0.6, 0]);
   });

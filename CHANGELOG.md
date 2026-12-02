@@ -4,6 +4,18 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### VRM finger names, 2026-12-01
+
+- rig 0.1.4: the mapper reads VRM 1.0's named finger segments (the
+  thumb metacarpal, proximal and distal; the other fingers proximal,
+  intermediate and distal). It took numbered segments only, so 28 of 30
+  finger names on retarget's own reference skeleton went unmapped and a
+  file with VRM style names lost its fingers; VRM models were unaffected,
+  their humanoid map is used. A hand that names a thumb intermediate is
+  read the VRM 0.x and Unity way, one segment up (review). retarget 0.3.1 carries it in its core;
+  avatar 0.1.8, lipsync 0.1.6, avatar-host 0.1.10 and motion-views 0.1.9
+  move their exact pins, no code changed.
+
 ### A rest built from the motion, 2026-12-01
 
 - retarget 0.3.0: `restFromPose(skeleton, clip)` builds a T pose from a

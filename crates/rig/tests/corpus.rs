@@ -715,3 +715,64 @@ fn mapping_is_stable_under_order_namespace_and_duplicates() {
         }
     }
 }
+
+#[test]
+fn vrm_names_map_to_themselves() {
+    // VRM 1.0 humanoid names, as three-vrm's normalized rig and the
+    // reference skeleton carry them: fingers say proximal, intermediate
+    // and distal (the thumb metacarpal, proximal and distal), not numbers
+    let text: String = rig::bones::ALL
+        .iter()
+        .map(|b| match b.parent() {
+            Some(p) => format!("{} < {}\n", b.name(), p.name()),
+            None => format!("{}\n", b.name()),
+        })
+        .collect();
+    let expect: Vec<(HumanBone, &str)> = rig::bones::ALL.iter().map(|b| (*b, b.name())).collect();
+    check("vrm", &text, &expect, true);
+}
+
+#[test]
+fn vrm_0_and_unity_thumbs_read_one_segment_up() {
+    // VRM 0.x and Unity humanoid name the thumb proximal, intermediate and
+    // distal, where VRM 1.0 says metacarpal, proximal and distal; a hand
+    // with a thumb intermediate is read the older way, the other side's
+    // and the other fingers' names as they are
+    let mut text = String::from("Hips\nSpine < Hips\nChest < Spine\nNeck < Chest\nHead < Neck\n");
+    for side in ["Left", "Right"] {
+        text += &format!(
+            "{side}UpperLeg < Hips\n{side}LowerLeg < {side}UpperLeg\n{side}Foot < {side}LowerLeg\n{side}Shoulder < Chest\n{side}UpperArm < {side}Shoulder\n{side}LowerArm < {side}UpperArm\n{side}Hand < {side}LowerArm\n"
+        );
+        let thumb = if side == "Left" {
+            ["Proximal", "Intermediate", "Distal"]
+        } else {
+            ["Metacarpal", "Proximal", "Distal"]
+        };
+        let mut p = format!("{side}Hand");
+        for seg in thumb {
+            let n = format!("{side}Thumb{seg}");
+            text += &format!("{n} < {p}\n");
+            p = n;
+        }
+        let mut p = format!("{side}Hand");
+        for seg in ["Proximal", "Intermediate", "Distal"] {
+            let n = format!("{side}Index{seg}");
+            text += &format!("{n} < {p}\n");
+            p = n;
+        }
+    }
+    check(
+        "vrm 0 thumb",
+        &text,
+        &[
+            (LeftThumbMetacarpal, "LeftThumbProximal"),
+            (LeftThumbProximal, "LeftThumbIntermediate"),
+            (LeftThumbDistal, "LeftThumbDistal"),
+            (LeftIndexIntermediate, "LeftIndexIntermediate"),
+            (RightThumbMetacarpal, "RightThumbMetacarpal"),
+            (RightThumbProximal, "RightThumbProximal"),
+            (RightThumbDistal, "RightThumbDistal"),
+        ],
+        true,
+    );
+}

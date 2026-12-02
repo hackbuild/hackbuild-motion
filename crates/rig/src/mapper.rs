@@ -116,7 +116,10 @@ fn sided(side: Side, left: HumanBone) -> HumanBone {
     }
 }
 
-fn classify(p: &Parsed) -> Option<Kind> {
+/// `older_thumb[side]`: that hand names its thumb in the VRM 0.x and Unity
+/// way, proximal, intermediate and distal for VRM 1.0's metacarpal,
+/// proximal and distal.
+fn classify(p: &Parsed, older_thumb: [bool; 2]) -> Option<Kind> {
     let core = p.core();
     if core.is_empty() {
         return None;
@@ -133,12 +136,20 @@ fn classify(p: &Parsed) -> Option<Kind> {
         if let Some(rest) = f.strip_prefix(w) {
             let rest = rest.strip_prefix("finger").unwrap_or(rest);
             let side = p.side?;
-            if rest == "metacarpal" {
-                return if *idx == 0 {
-                    Some(Kind::Bone(sided(side, LeftThumbMetacarpal), 3))
-                } else {
-                    None
-                };
+            // VRM 1.0 names the segments: the thumb metacarpal, proximal and
+            // distal; the other fingers proximal, intermediate and distal
+            let older = *idx == 0 && older_thumb[(side == Side::Right) as usize];
+            let seg = match (rest, *idx) {
+                ("proximal", 0) if older => Some(1),
+                ("intermediate", 0) if older => Some(2),
+                ("metacarpal", 0) | ("proximal", 1..) => Some(1),
+                ("proximal", 0) | ("intermediate", 1..) => Some(2),
+                ("distal", _) => Some(3),
+                ("metacarpal" | "intermediate", _) => return None,
+                _ => None,
+            };
+            if let Some(seg) = seg {
+                return finger_bone(side, *idx, seg).map(|b| Kind::Bone(b, 3));
             }
             if !rest.is_empty() {
                 return None;
@@ -256,6 +267,15 @@ pub fn map_rig(nodes: &[RigNode]) -> RigMap {
     let mut kinds: Vec<Option<Kind>> = vec![None; n];
     let mut deform = Vec::new();
     let mut mmd_hits = 0;
+    // a hand that names a thumb intermediate uses the VRM 0.x and Unity words
+    let mut older_thumb = [false; 2];
+    for q in parsed.iter().filter(|q| !q.helper) {
+        if let Some(side) = q.side
+            && q.core().contains("thumbintermediate")
+        {
+            older_thumb[(side == Side::Right) as usize] = true;
+        }
+    }
     for i in 0..n {
         if !first_of_name[i] {
             continue;
@@ -274,7 +294,7 @@ pub fn map_rig(nodes: &[RigNode]) -> RigMap {
         if parsed[i].helper {
             continue;
         }
-        kinds[i] = classify(&parsed[i]);
+        kinds[i] = classify(&parsed[i], older_thumb);
     }
 
     // fingers: a fourth joint with a non helper child means the numbering
