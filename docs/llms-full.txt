@@ -4665,8 +4665,9 @@ What physics reads and writes on the model's parameters.
 ```ts
 class PoseGroups {
   constructor(json: unknown, partIds: string[]);
+  readonly fade: number;
   readonly count: number;
-  apply(opacities: Float32Array): void;
+  apply(opacities: Float32Array, dt?: number): void;
   raise(k: number, v: number): void;
 }
 ```

@@ -68,8 +68,8 @@
       "dist/motion-views.iife.js": 223183
     },
     "@hackbuild/live2d": {
-      "main: dist/index.js bundled": 16476,
-      "dist/live2d.iife.js": 15633
+      "main: dist/index.js bundled": 16867,
+      "dist/live2d.iife.js": 15801
     },
     "@hackbuild/humanoid": {
       "main: dist/index.js bundled": 11756,

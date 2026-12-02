@@ -113,6 +113,43 @@ describe("players", () => {
     pose.apply(op);
     expect([...op.slice(0, 2)]).toEqual([0, 1]);
   });
+
+  test("a switch fades over FadeInTime, the old part whole until the new is half in, links following", () => {
+    const pose = new PoseGroups({ FadeInTime: 0.4, Groups: [[{ Id: "ArmA", Link: ["HandA"] }, { Id: "ArmB", Link: ["HandB", "Gone"] }]] }, ["ArmA", "ArmB", "HandA", "HandB"]);
+    expect(pose.fade).toBe(0.4);
+    const op = new Float32Array(4);
+    pose.apply(op, 0);
+    expect([...op]).toEqual([1, 0, 1, 0]);
+    pose.raise(1, 0.9);
+    const seen: number[][] = [];
+    for (let i = 0; i < 5; i++) (pose.apply(op, 0.1), seen.push([...op].map((v) => Math.round(v * 1000) / 1000)));
+    expect(seen).toEqual([
+      [1, 0.25, 1, 0.25],
+      [1, 0.5, 1, 0.5],
+      [0.5, 0.75, 0.5, 0.75],
+      [0, 1, 0, 1],
+      [0, 1, 0, 1],
+    ]);
+    // back again: the first part fades in over the second, which stays whole
+    pose.raise(0, 0.9);
+    pose.apply(op, 0.1);
+    expect(op[0]).toBeCloseTo(0.25, 6);
+    expect(op[1]).toBe(1);
+    expect(new PoseGroups({ Groups: [[{ Id: "ArmA" }, { Id: "ArmB" }]] }, ["ArmA", "ArmB"]).fade).toBe(0.5);
+  });
+
+  test("a link shared by two parts takes the more opaque, a link to a group part is dropped, a NaN dt holds", () => {
+    const pose = new PoseGroups({ FadeInTime: 0, Groups: [[{ Id: "A", Link: ["H", "B"] }, { Id: "B", Link: ["H"] }]] }, ["A", "B", "H"]);
+    const op = new Float32Array(3);
+    pose.apply(op, 0);
+    expect([...op]).toEqual([1, 0, 1]);
+    const slow = new PoseGroups({ FadeInTime: 1, Groups: [[{ Id: "A" }, { Id: "B" }]] }, ["A", "B"]);
+    const o2 = new Float32Array(2);
+    slow.raise(1, 1);
+    slow.apply(o2, Number.NaN);
+    slow.apply(o2, 0.25);
+    expect([...o2]).toEqual([1, 0.25]);
+  });
 });
 
 describe("idle", () => {

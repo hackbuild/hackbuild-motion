@@ -4,6 +4,15 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Live2D pose switches fade, 2026-12-01
+
+- live2d 0.4.0: a pose group switch fades over the pose file's
+  FadeInTime (0.5 s when it gives none): the new part comes in over the
+  old, which stays whole until the new one is half in, so overlapping
+  arms are never both see through; parts in a Link follow their part.
+  It switched at once before. `PoseGroups.apply(opacities, dt)`; with no
+  `dt` a switch is whole at once, as before.
+
 ### VRM finger names, 2026-12-01
 
 - rig 0.1.4: the mapper reads VRM 1.0's named finger segments (the

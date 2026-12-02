@@ -112,7 +112,7 @@ export async function createLive2D(canvas: HTMLCanvasElement, source: ModelSourc
     now += dt;
     params.reset();
     const { eye: eyeFactor, lip: lipFactor } = applyMotions(motions.step(now), { params, opacities: model.parts.opacities, parts, pose });
-    pose.apply(model.parts.opacities);
+    pose.apply(model.parts.opacities, dt);
     for (const { e, weight } of faces.step(now)) for (const p of e.params) params.blend(p.id, p, weight);
     if (auto) {
       const shut = 1 - blink.open(now);

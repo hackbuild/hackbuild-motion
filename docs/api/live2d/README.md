@@ -662,6 +662,12 @@ new PoseGroups(json, partIds): PoseGroups;
 
 [`PoseGroups`](#posegroups)
 
+#### Properties
+
+| Property | Modifier | Type | Description |
+| ------ | ------ | ------ | ------ |
+| <a id="property-fade"></a> `fade` | `readonly` | `number` | Seconds a switch takes. |
+
 #### Accessors
 
 ##### count
@@ -681,16 +687,18 @@ get count(): number;
 ##### apply()
 
 ```ts
-apply(opacities): void;
+apply(opacities, dt?): void;
 ```
 
-Writes each group's opacities: 1 for the part shown, 0 for the rest.
+Moves each group `dt` seconds along its fade and writes the opacities of
+its parts and their links. Without `dt` a switch is whole at once.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opacities` | `Float32Array` |
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `opacities` | `Float32Array` | `undefined` |
+| `dt?` | `number` | `Infinity` |
 
 ###### Returns
 
@@ -702,7 +710,7 @@ Writes each group's opacities: 1 for the part shown, 0 for the rest.
 raise(k, v): void;
 ```
 
-A motion set part k to opacity v; past half it becomes the one its group shows.
+A motion set part k to opacity v; past half it becomes the one its group fades to.
 
 ###### Parameters
 
@@ -1124,7 +1132,7 @@ What a motion asks for at one moment: parameter values, part opacities and group
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-fade"></a> `fade` | `number` | The motion's overall weight now: its fades times the weight asked for. Part opacities and group factors blend by it. |
+| <a id="property-fade-1"></a> `fade` | `number` | The motion's overall weight now: its fades times the weight asked for. Part opacities and group factors blend by it. |
 | <a id="property-groups-1"></a> `groups` | `Map`\<`string`, `number`\> | Factors for model groups: EyeBlink, LipSync. |
 | <a id="property-params-1"></a> `params` | `Map`\<`string`, \{ `value`: `number`; `weight`: `number`; \}\> | - |
 | <a id="property-parts-1"></a> `parts` | `Map`\<`string`, `number`\> | - |
