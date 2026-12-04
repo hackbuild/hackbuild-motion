@@ -213,6 +213,45 @@ describe("scene level loader", () => {
     expect(avatar!.root.parent).toBeNull();
   });
 
+  it("turns the face toward a target on a rig whose hips, neck and head rest in other frames, as on a normalized one (I27)", async () => {
+    await rigReady();
+    const facing = async (skew: boolean) => {
+      const avatar = await loadBody({ kind: "glb", data: buildGlb({ joints: humanoidJoints(ref(), UAL) }), name: "t.glb" }, null);
+      if (skew) {
+        // turn each bone's own frame, as an exporter's bone roll does, and carry its children so nothing moves on screen
+        const turns: Record<string, THREE.Euler> = { hips: new THREE.Euler(-Math.PI / 2, Math.PI, 0), neck: new THREE.Euler(0.4, -0.3, 1.2), head: new THREE.Euler(-0.8, 0.9, -0.4) };
+        for (const [name, e] of Object.entries(turns)) {
+          const b = avatar.bones[name as keyof typeof avatar.bones]!;
+          const S = new THREE.Quaternion().setFromEuler(e);
+          const Si = S.clone().invert();
+          b.quaternion.multiply(S);
+          for (const c of b.children) {
+            c.position.applyQuaternion(Si);
+            c.quaternion.premultiply(Si);
+          }
+        }
+      }
+      avatar.root.updateMatrixWorld(true);
+      const head = avatar.bones.head!;
+      // the head's own vector that points where the character faces at rest
+      const face = new THREE.Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert());
+      const body = new Body(avatar, { rng: seededRng("gaze"), levelHead: false });
+      expect(body.caps.gaze).toBe(true);
+      const target = new THREE.Vector3(1.4, 1.5, 1.2);
+      for (let k = 0; k < 150; k++) body.update(1 / 60, target, false, 0);
+      avatar.root.updateMatrixWorld(true);
+      const out = face.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion())).normalize();
+      body.dispose();
+      return out;
+    };
+    const flat = await facing(false);
+    const skew = await facing(true);
+    // the normalized rig turned toward the target, on its left
+    expect(Math.atan2(flat.x, flat.z)).toBeGreaterThan(0.15);
+    // the skewed rig faces the same way
+    expect(flat.angleTo(skew)).toBeLessThan(0.02);
+  });
+
   it("names the missing bones of a model with no rig", async () => {
     const bytes = buildGlb({ joints: [{ name: "Root", parent: null, p: [0, 0, 0] }, { name: "Tip", parent: "Root", p: [0, 1, 0] }] });
     await expect(loadBody({ kind: "glb", data: bytes, name: "stick.glb" }, null)).rejects.toThrow(/missing required bones/);
