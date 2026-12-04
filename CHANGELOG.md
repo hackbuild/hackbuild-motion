@@ -4,6 +4,27 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### Gaze on rigs that do not rest upright, 2026-12-03
+
+- presence 0.1.7: `applyGaze` turned the neck and head about their
+  parents' local axes and wrote each eye's rotation outright, which is
+  right only when every parent frame is aligned with the character
+  (audit I27). `captureGazeRest(rig, root)` reads, in the bind pose,
+  each gazed bone's parent rest rotation relative to the character root
+  and each eye's rest rotation; with `rig.rest` set, each turn is applied
+  as C^-1 R C in the parent's frame and an eye turns from its own rest.
+  Without it nothing changes, and on a normalized rig the result is the
+  same to the bit. Tests turn a rig with arbitrary rest frames under a
+  turned root and match a normalized one; the old turn misses by more
+  than 0.05 rad.
+- avatar-host 0.1.14: the body captures the rest frames when it loads,
+  so gaze is on for every rig with a head and non VRM eyes are always
+  driven (before, only rigs whose head, neck and eyes rested upright).
+  The body's facing for gaze is read from the hips with their rest
+  rotation taken out, so a hips bone that rests turned reads straight.
+  Head levelling still needs an upright head.
+- motion-views 0.1.13: takes presence 0.1.7 and avatar-host 0.1.14.
+
 ### Audit fixes: parent space, malformed motion, the VRM head, 2026-12-02
 
 - rig 0.1.5, avatar 0.1.9: `normalizeHumanoid` measured the rest in world

@@ -159,6 +159,6 @@ Not verified by anything:
 | `dist/wasm/rig_bg.wasm` | 57,436 bytes | 60,307 bytes |
 | `dist/rig.iife.js` (single file build) | 90,946 bytes | 95,493 bytes |
 
-Measured 2026-12-02 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+Measured 2026-12-03 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
 5 percent from its row.

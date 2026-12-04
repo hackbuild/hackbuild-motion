@@ -31,6 +31,27 @@ Frame rate, loop flag, root bone and rest rotations for `clipFromThree`.
 
 ***
 
+### GazeRest
+
+Rest frames for gaze on a rig whose bones do not rest in the normalized
+space: for the neck, the head and the eyes, the rest world rotation of
+the bone's parent relative to the character root, and each eye's rest
+local rotation. Take it with `captureGazeRest` while the rig is in its
+bind pose. Without it, `applyGaze` assumes identity rest frames.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-headparent"></a> `headParent` | `Quaternion` |
+| <a id="property-lefteye"></a> `leftEye?` | `Quaternion` |
+| <a id="property-lefteyeparent"></a> `leftEyeParent?` | `Quaternion` |
+| <a id="property-neckparent"></a> `neckParent?` | `Quaternion` |
+| <a id="property-righteye"></a> `rightEye?` | `Quaternion` |
+| <a id="property-righteyeparent"></a> `rightEyeParent?` | `Quaternion` |
+
+***
+
 ### GazeRig
 
 The neck, head and eye bones that `applyGaze` writes to, and the eye bone limits.
@@ -41,9 +62,10 @@ The neck, head and eye bones that `applyGaze` writes to, and the eye bone limits
 | ------ | ------ | ------ |
 | <a id="property-eyelimitdeg"></a> `eyeLimitDeg?` | readonly \[`number`, `number`\] | Eye bone limits, degrees: sideways, then up and down. Default 12 and 8 (vendor): eye bones of non VRM rigs are not authored for wider turns, which show the socket. |
 | <a id="property-head"></a> `head` | `Object3D` | - |
-| <a id="property-lefteye"></a> `leftEye?` | `Object3D`\<`Object3DEventMap`\> \| `null` | - |
+| <a id="property-lefteye-1"></a> `leftEye?` | `Object3D`\<`Object3DEventMap`\> \| `null` | - |
 | <a id="property-neck"></a> `neck?` | `Object3D`\<`Object3DEventMap`\> \| `null` | - |
-| <a id="property-righteye"></a> `rightEye?` | `Object3D`\<`Object3DEventMap`\> \| `null` | - |
+| <a id="property-rest-1"></a> `rest?` | [`GazeRest`](#gazerest) | Rest frames from `captureGazeRest`, for rigs that do not rest upright and facing +Z. |
+| <a id="property-righteye-1"></a> `rightEye?` | `Object3D`\<`Object3DEventMap`\> \| `null` | - |
 
 ## Variables
 
@@ -137,6 +159,30 @@ Writes a pose onto bones (same order as the clip). `root` gets the root position
 #### Returns
 
 `void`
+
+***
+
+### captureGazeRest()
+
+```ts
+function captureGazeRest(rig, root?): GazeRest;
+```
+
+Reads the rest frames `applyGaze` needs from a rig in its bind pose:
+call it once, before any pose is written. `root` is the character root
+(its +Y up and +Z forward are the gaze's), the head's topmost ancestor
+when omitted.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `rig` | [`GazeRig`](#gazerig) |
+| `root?` | `Object3D`\<`Object3DEventMap`\> |
+
+#### Returns
+
+[`GazeRest`](#gazerest)
 
 ***
 

@@ -10,7 +10,7 @@ import type { AnimationClip, Object3D } from "three";
 import { Quaternion, Vector3 } from "three";
 import type { Rng } from "@hackbuild/organic";
 import { type Clip, ClipPlayer, Face, GazeController, type GazeMode, HeadLevel, type PlayOptions, type Layer, RESTING_FACE } from "@hackbuild/presence";
-import { type GazeRig, applyGaze, applyPose, clipFromThree, restStanceFromThree } from "@hackbuild/presence/three";
+import { type GazeRig, applyGaze, applyPose, captureGazeRest, clipFromThree, restStanceFromThree } from "@hackbuild/presence/three";
 import { LipSync, type MouthTarget, drive } from "@hackbuild/lipsync";
 import { HUMAN_BONES, type HumanBone } from "@hackbuild/rig/bones";
 import type { Avatar, Part } from "@hackbuild/avatar/three";
@@ -18,9 +18,9 @@ import type { Avatar, Part } from "@hackbuild/avatar/three";
 /** Random source, gaze, head levelling, mouth target and clip options of a `Body`. */
 export interface BodyOptions {
   rng: Rng;
-  /** Gaze on neck, head and eyes. auto turns it on when the head's rest frame is upright and facing +Z. Default auto. */
+  /** Gaze on neck, head and eyes, turned in each bone's rest frame, so rigs that do not rest upright get it too. auto turns it on when there is a head. Default auto. */
   gaze?: boolean | "auto";
-  /** Lift a head that clips hold low. Default on when gaze is on. */
+  /** Lift a head that clips hold low. Default on when gaze is on and the head rests upright. */
   levelHead?: boolean;
   /** Which face channels the mouth writes. Default picked from the face's names. */
   mouth?: MouthTarget;
@@ -72,6 +72,8 @@ export class Body {
   private readonly eye = new Vector3();
   private readonly tmp = new Vector3();
   private readonly q = new Quaternion();
+  // the hips' rest world rotation relative to the root, inverted: the body's facing is read from it
+  private readonly hipsRestInv: Quaternion | null;
 
   constructor(
     readonly avatar: Avatar,
@@ -101,20 +103,25 @@ export class Body {
     const vrm = (avatar.vrm?.vrm ?? null) as VrmLike | null;
     const upright = !!head && (!!vrm || (aligned(head) && aligned(avatar.bones.neck)));
     const gaze = opts.gaze ?? "auto";
-    this.gazeOn = gaze === "auto" ? upright : gaze && !!head;
+    this.gazeOn = gaze === "auto" ? !!head : gaze && !!head;
     this.gaze = head ? new GazeController({ rng: opts.rng }) : null;
     this.vrmLook = vrm?.lookAt ?? null;
     this.rig = head
       ? {
           head,
           neck: avatar.bones.neck ?? null,
-          // eye bones that do not rest upright would spin; three-vrm drives VRM eyes through its look at
-          leftEye: !this.vrmLook && aligned(avatar.bones.leftEye) ? (avatar.bones.leftEye ?? null) : null,
-          rightEye: !this.vrmLook && aligned(avatar.bones.rightEye) ? (avatar.bones.rightEye ?? null) : null,
+          // three-vrm drives VRM eyes through its look at
+          leftEye: !this.vrmLook ? (avatar.bones.leftEye ?? null) : null,
+          rightEye: !this.vrmLook ? (avatar.bones.rightEye ?? null) : null,
         }
       : null;
+    // the bones are in their bind pose here: their rest frames let gaze turn a rig that does not rest upright
+    if (this.rig) this.rig.rest = captureGazeRest(this.rig, avatar.root);
+    const hips0 = avatar.bones.hips;
+    this.hipsRestInv = hips0 ? avatar.root.getWorldQuaternion(new Quaternion()).invert().multiply(hips0.getWorldQuaternion(new Quaternion())).invert() : null;
     this.head = this.names.indexOf("head");
-    this.level = (opts.levelHead ?? this.gazeOn) && this.head >= 0 ? new HeadLevel() : null;
+    // head levelling still assumes an upright rest frame
+    this.level = (opts.levelHead ?? (this.gazeOn && upright)) && this.head >= 0 ? new HeadLevel() : null;
     const expressions = this.expressionNames();
     const morphs = avatar.expressions.found ? Object.keys(avatar.expressions.found) : [];
     const raw = (avatar.expressions as { morphNames?: string[] }).morphNames ?? [];
@@ -218,7 +225,10 @@ export class Body {
       const hips = this.avatar.bones.hips;
       let yaw = 0;
       if (hips) {
-        const f = this.tmp.set(0, 0, 1).applyQuaternion(hips.getWorldQuaternion(this.q));
+        // the hips' facing with their rest rotation taken out, so a hips bone that rests turned reads as straight
+        const facing = hips.getWorldQuaternion(this.q);
+        if (this.hipsRestInv) facing.multiply(this.hipsRestInv);
+        const f = this.tmp.set(0, 0, 1).applyQuaternion(facing);
         yaw = Math.atan2(f.x, f.z);
       }
       const g = this.gaze.update(dt, [e.x, e.y, e.z], yaw);

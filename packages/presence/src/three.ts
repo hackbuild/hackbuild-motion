@@ -69,6 +69,22 @@ function yawPitchQuat(yaw: number, pitch: number, out: Quaternion): Quaternion {
   return out.setFromAxisAngle(new Vector3(0, 1, 0), yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -pitch));
 }
 
+/**
+ * Rest frames for gaze on a rig whose bones do not rest in the normalized
+ * space: for the neck, the head and the eyes, the rest world rotation of
+ * the bone's parent relative to the character root, and each eye's rest
+ * local rotation. Take it with `captureGazeRest` while the rig is in its
+ * bind pose. Without it, `applyGaze` assumes identity rest frames.
+ */
+export interface GazeRest {
+  neckParent?: Quaternion;
+  headParent: Quaternion;
+  leftEyeParent?: Quaternion;
+  rightEyeParent?: Quaternion;
+  leftEye?: Quaternion;
+  rightEye?: Quaternion;
+}
+
 /** The neck, head and eye bones that `applyGaze` writes to, and the eye bone limits. */
 export interface GazeRig {
   neck?: Object3D | null;
@@ -81,7 +97,41 @@ export interface GazeRig {
    * which show the socket.
    */
   eyeLimitDeg?: readonly [number, number];
+  /** Rest frames from `captureGazeRest`, for rigs that do not rest upright and facing +Z. */
+  rest?: GazeRest;
 }
+
+// a bone's parent's world rotation relative to the character root
+const parentInRoot = (bone: Object3D, rootInv: Quaternion): Quaternion =>
+  bone.parent ? rootInv.clone().multiply(bone.parent.getWorldQuaternion(new Quaternion())) : rootInv.clone();
+
+/**
+ * Reads the rest frames `applyGaze` needs from a rig in its bind pose:
+ * call it once, before any pose is written. `root` is the character root
+ * (its +Y up and +Z forward are the gaze's), the head's topmost ancestor
+ * when omitted.
+ */
+export function captureGazeRest(rig: GazeRig, root?: Object3D): GazeRest {
+  let top: Object3D = rig.head;
+  while (top.parent) top = top.parent;
+  const r = root ?? top;
+  r.updateWorldMatrix(true, true);
+  const rootInv = r.getWorldQuaternion(new Quaternion()).invert();
+  const rest: GazeRest = { headParent: parentInRoot(rig.head, rootInv) };
+  if (rig.neck) rest.neckParent = parentInRoot(rig.neck, rootInv);
+  if (rig.leftEye) {
+    rest.leftEyeParent = parentInRoot(rig.leftEye, rootInv);
+    rest.leftEye = rig.leftEye.quaternion.clone();
+  }
+  if (rig.rightEye) {
+    rest.rightEyeParent = parentInRoot(rig.rightEye, rootInv);
+    rest.rightEye = rig.rightEye.quaternion.clone();
+  }
+  return rest;
+}
+
+// a turn given in the character's frame, expressed in a parent whose rest frame is c: c^-1 r c
+const inParent = (r: Quaternion, c: Quaternion | undefined): Quaternion => (c ? c.clone().invert().multiply(r).multiply(c) : r);
 
 /** Default eye bone limits of `applyGaze`, degrees (vendor). */
 export const EYE_BONE_LIMIT_DEG = [12, 8] as const;
@@ -94,12 +144,22 @@ export const EYE_BONE_LIMIT_DEG = [12, 8] as const;
 export function applyGaze(g: GazeOutput, rig: GazeRig, neckShare = 0.35): void {
   const share = rig.neck ? neckShare : 0;
   const qa = new Quaternion();
-  if (rig.neck) rig.neck.quaternion.premultiply(yawPitchQuat(g.headYaw * share, g.headPitch * share, qa));
-  rig.head.quaternion.premultiply(yawPitchQuat(g.headYaw * (1 - share), g.headPitch * (1 - share), qa));
+  const rest = rig.rest;
+  if (rig.neck) rig.neck.quaternion.premultiply(inParent(yawPitchQuat(g.headYaw * share, g.headPitch * share, qa), rest?.neckParent));
+  rig.head.quaternion.premultiply(inParent(yawPitchQuat(g.headYaw * (1 - share), g.headPitch * (1 - share), qa), rest?.headParent));
   const [ly, lp] = (rig.eyeLimitDeg ?? EYE_BONE_LIMIT_DEG).map((d) => (d * Math.PI) / 180) as [number, number];
   const ey = Math.max(-ly, Math.min(ly, g.eyeYaw));
   const ep = Math.max(-lp, Math.min(lp, g.eyePitch));
-  for (const eye of [rig.leftEye, rig.rightEye]) if (eye) eye.quaternion.copy(yawPitchQuat(ey, ep, qa));
+  // an eye turns from its own rest; with no rest given it rests at identity
+  const eyes: [Object3D | null | undefined, Quaternion | undefined, Quaternion | undefined][] = [
+    [rig.leftEye, rest?.leftEyeParent, rest?.leftEye],
+    [rig.rightEye, rest?.rightEyeParent, rest?.rightEye],
+  ];
+  for (const [eye, parent, still] of eyes) {
+    if (!eye) continue;
+    const turn = inParent(yawPitchQuat(ey, ep, new Quaternion()), parent);
+    eye.quaternion.copy(still ? turn.multiply(still) : turn);
+  }
 }
 
 /**

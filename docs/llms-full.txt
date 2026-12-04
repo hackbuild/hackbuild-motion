@@ -7232,6 +7232,12 @@ interface ArmChain {
 The upper arm, forearm and hand bones that `reachArm` swings toward a target.
 
 ```ts
+function captureGazeRest(rig: GazeRig, root?: Object3D<Object3DEventMap>): GazeRest
+```
+
+Reads the rest frames `applyGaze` needs from a rig in its bind pose: call it once, before any pose is written.
+
+```ts
 function clipFromThree(clip: AnimationClip, bones: readonly string[], opts?: ClipFromThreeOptions): Clip
 ```
 
@@ -7255,11 +7261,25 @@ const EYE_BONE_LIMIT_DEG: readonly [12, 8]
 Default eye bone limits of `applyGaze`, degrees (vendor).
 
 ```ts
+interface GazeRest {
+  headParent: Quaternion;
+  leftEye?: Quaternion;
+  leftEyeParent?: Quaternion;
+  neckParent?: Quaternion;
+  rightEye?: Quaternion;
+  rightEyeParent?: Quaternion;
+}
+```
+
+Rest frames for gaze on a rig whose bones do not rest in the normalized space: for the neck, the head and the eyes, the rest world rotation of the bone's parent relative to the character root, and each eye's rest local rotation.
+
+```ts
 interface GazeRig {
   eyeLimitDeg?: readonly [number, number];
   head: Object3D;
   leftEye?: Object3D<Object3DEventMap> | null;
   neck?: Object3D<Object3DEventMap> | null;
+  rest?: GazeRest;
   rightEye?: Object3D<Object3DEventMap> | null;
 }
 ```

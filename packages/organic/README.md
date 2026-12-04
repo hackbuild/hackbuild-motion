@@ -164,6 +164,6 @@ Not verified by anything:
 | `dist/wasm/organic_bg.wasm` | 27,837 bytes | 29,228 bytes |
 | `dist/organic.iife.js` (single file build) | 47,350 bytes | 49,717 bytes |
 
-Measured 2026-12-02 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
+Measured 2026-12-03 by `node tools/lint-packages.mjs` (gzip level 9) from the packed
 tarball. Generated from `tools/size-budget.json`; CI fails when a file moves more than
 5 percent from its row.

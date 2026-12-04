@@ -909,8 +909,8 @@ Random source, gaze, head levelling, mouth target and clip options of a `Body`.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-gaze-2"></a> `gaze?` | `boolean` \| `"auto"` | Gaze on neck, head and eyes. auto turns it on when the head's rest frame is upright and facing +Z. Default auto. |
-| <a id="property-levelhead"></a> `levelHead?` | `boolean` | Lift a head that clips hold low. Default on when gaze is on. |
+| <a id="property-gaze-2"></a> `gaze?` | `boolean` \| `"auto"` | Gaze on neck, head and eyes, turned in each bone's rest frame, so rigs that do not rest upright get it too. auto turns it on when there is a head. Default auto. |
+| <a id="property-levelhead"></a> `levelHead?` | `boolean` | Lift a head that clips hold low. Default on when gaze is on and the head rests upright. |
 | <a id="property-mouth-2"></a> `mouth?` | `MouthTarget` | Which face channels the mouth writes. Default picked from the face's names. |
 | <a id="property-restingface"></a> `restingFace?` | `false` \| `Readonly`\<`Record`\<`string`, `number`\>\> | Weights a quiet face rests at; false for a neutral face. Default RESTING_FACE (a slight smile). |
 | <a id="property-rng"></a> `rng` | `Rng` | - |

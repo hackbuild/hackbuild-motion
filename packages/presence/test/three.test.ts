@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { ClipPlayer, type GazeOutput } from "../src/index.js";
-import { aimBone, applyGaze, applyPose, clipFromThree, reachArm } from "../src/three.js";
+import { aimBone, applyGaze, applyPose, captureGazeRest, clipFromThree, reachArm } from "../src/three.js";
 
 function arm() {
   const root = new THREE.Group();
@@ -76,6 +76,63 @@ describe("three adapter", () => {
     const e = new THREE.Vector3(0, 0, 1).applyQuaternion(eye.quaternion);
     expect(Math.atan2(e.x, e.z)).toBeCloseTo(0.1, 5);
     expect(Math.asin(e.y)).toBeCloseTo(-0.05, 5);
+  });
+
+  it("turns a rig whose bones rest in other frames as it turns a normalized one (I27)", () => {
+    // a chain root, neck, head and eye whose rest rotations are arbitrary, as in a raw glTF rig
+    const rig = (skew: boolean) => {
+      const root = new THREE.Object3D();
+      const spine = new THREE.Bone(), neck = new THREE.Bone(), head = new THREE.Bone(), eye = new THREE.Bone();
+      root.add(spine); spine.add(neck); neck.add(head); head.add(eye);
+      // the character stands turned and tilted in the scene: rest frames are read relative to it
+      root.quaternion.setFromEuler(new THREE.Euler(0.2, 0.7, -0.1));
+      if (skew) {
+        spine.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, 0.3, 0.1));
+        neck.quaternion.setFromEuler(new THREE.Euler(0.4, -0.2, 1.1));
+        head.quaternion.setFromEuler(new THREE.Euler(-0.7, 0.9, -0.3));
+        eye.quaternion.setFromEuler(new THREE.Euler(1.2, 0.2, -0.5));
+      }
+      root.updateMatrixWorld(true);
+      return { root, neck, head, eye };
+    };
+    const g: GazeOutput = { headYaw: 0.5, headPitch: 0.25, eyeYaw: 0.15, eyePitch: -0.1, direction: [0, 0, 1], blink: 0, averted: false, bodyTurn: 0, targetYaw: 0.6 };
+    const delta = (r: ReturnType<typeof rig>, withRest: boolean) => {
+      const gr = { neck: r.neck, head: r.head, leftEye: r.eye };
+      const rest = withRest ? captureGazeRest(gr, r.root) : undefined;
+      const head0 = r.head.getWorldQuaternion(new THREE.Quaternion());
+      const eye0 = r.eye.getWorldQuaternion(new THREE.Quaternion());
+      applyGaze(g, { ...gr, ...(rest ? { rest } : {}) }, 0.35);
+      r.root.updateMatrixWorld(true);
+      // world space turns: of the head, and of the eye relative to its head
+      const dh = r.head.getWorldQuaternion(new THREE.Quaternion()).multiply(head0.clone().invert());
+      const de = dh.clone().invert().multiply(r.eye.getWorldQuaternion(new THREE.Quaternion()).multiply(eye0.clone().invert()));
+      return { dh, de };
+    };
+    const flat = delta(rig(false), true);
+    const skew = delta(rig(true), true);
+    expect(skew.dh.angleTo(flat.dh)).toBeLessThan(1e-6);
+    expect(skew.de.angleTo(flat.de)).toBeLessThan(1e-6);
+    // the head turned by the gaze, about the character's up and right (read in the root's frame)
+    const rq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.7, -0.1));
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rq.clone().invert().multiply(flat.dh).multiply(rq));
+    expect(Math.atan2(fwd.x, fwd.z)).toBeCloseTo(0.5, 1);
+    // without the rest frames the skewed rig turns some other way, as before this fix
+    expect(delta(rig(true), false).dh.angleTo(flat.dh)).toBeGreaterThan(0.05);
+    // a normalized rig with or without rest frames turns the same, to the bit
+    const a = rig(false), b = rig(false);
+    applyGaze(g, { neck: a.neck, head: a.head, leftEye: a.eye, rest: captureGazeRest({ neck: a.neck, head: a.head, leftEye: a.eye }, a.root) });
+    applyGaze(g, { neck: b.neck, head: b.head, leftEye: b.eye });
+    expect([...a.head.quaternion.toArray(), ...a.eye.quaternion.toArray()]).toEqual([...b.head.quaternion.toArray(), ...b.eye.quaternion.toArray()]);
+  });
+
+  it("an eye with a rest rotation keeps it when the gaze is straight ahead", () => {
+    const root = new THREE.Object3D(), head = new THREE.Bone(), eye = new THREE.Bone();
+    root.add(head); head.add(eye);
+    eye.quaternion.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.3));
+    const restQ = eye.quaternion.clone();
+    const rest = captureGazeRest({ head, leftEye: eye }, root);
+    applyGaze({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 } as GazeOutput, { head, leftEye: eye, rest });
+    expect(eye.quaternion.angleTo(restQ)).toBeLessThan(1e-6);
   });
 
   it("keeps eye bones inside 12 and 8 degrees unless told otherwise", () => {
