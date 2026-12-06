@@ -149,6 +149,33 @@ export function motorStateOf(s: GaitState): MotorState {
   };
 }
 
+/** Step tuning; the defaults scale with leg length from a leg about 0.4 m long. */
+export interface GaitParams {
+  /** A stance foot left this far behind its spot lifts at once, meters. */
+  relift: number;
+  /** Standing step duration, seconds. */
+  stepTime: number;
+  /** A standing foot this far off its spot steps back, meters. */
+  stepThreshold: number;
+  /** Swing and step height scale. */
+  clearanceScale: number;
+  /** Ease swings by smoothstep instead of minimum jerk. */
+  smoothstep: boolean;
+}
+
+/** The default step tuning for a leg `legLength` meters long. */
+export function gaitParamsFor(legLength: number): GaitParams {
+  const k = legLength / 0.4;
+  return { relift: 0.55 * k, stepTime: 0.26, stepThreshold: 0.06 * k, clearanceScale: k, smoothstep: false };
+}
+
+/** Froude numbers at which walk gives way to pace, to trot and to canter. */
+export interface FroudeThresholds {
+  pace: number;
+  trot: number;
+  canter: number;
+}
+
 const seedOf = (rng: Rng): number => Math.floor(rng() * 4294967296) >>> 0;
 
 /** The leg oscillator for a quadruped (LF RF LH RH). */
@@ -157,11 +184,44 @@ export class QuadrupedGait {
   constructor(
     readonly legs: readonly LegSpec[],
     readonly legLength: number,
-    private readonly opts: { ground?: Ground; rng: Rng; paceBias?: number },
+    private readonly opts: { ground?: Ground; rng: Rng; paceBias?: number; params?: Partial<GaitParams>; thresholds?: FroudeThresholds },
   ) {
     assertReady(PKG);
     this.core = new wasm.Gait(Float64Array.from(legs.flatMap((l) => [l.x, l.z, l.toe, l.front ? 1 : 0])), legLength, seedOf(opts.rng));
     if (opts.paceBias !== undefined) this.core.setPaceBias(opts.paceBias);
+    this.tuning = gaitParamsFor(legLength);
+    if (opts.params) this.setParams(opts.params);
+    if (opts.thresholds) this.setThresholds(opts.thresholds);
+  }
+  private tuning: GaitParams;
+  /** A copy of the step tuning in use; change it with `setParams`. */
+  get params(): Readonly<GaitParams> {
+    return { ...this.tuning };
+  }
+  /** Changes part of the step tuning. A step time of 1 ms or less counts as 1 ms. */
+  setParams(p: Partial<GaitParams>): void {
+    const q = (this.tuning = { ...this.tuning, ...p });
+    this.core.setParams(q.relift, q.stepTime, q.stepThreshold, q.clearanceScale, q.smoothstep);
+  }
+  /** Chance of pacing instead of trotting each time the pace band is entered. */
+  setPaceBias(bias: number): void {
+    this.core.setPaceBias(bias);
+  }
+  setThresholds(t: FroudeThresholds): void {
+    this.core.setThresholds(t.pace, t.trot, t.canter);
+  }
+  /**
+   * The caller's gait mix, one weight per table in `GAIT_NAMES` order, in
+   * place of the Froude choice; `null` lets speed choose again. Negative
+   * and non finite entries count as 0 and the rest are scaled to sum to 1;
+   * a mix with nothing left keeps the speed choice.
+   */
+  setWeights(weights: readonly number[] | null): void {
+    this.core.setWeights(Float64Array.from(weights ?? []));
+  }
+  /** Stands with the feet at world `x z` per leg, as another source left them, every foot planted. */
+  placeFeet(feet: readonly (readonly [number, number])[]): void {
+    this.core.placeFeet(Float64Array.from(feet.flat()));
   }
   reset(x: number, z: number, yaw: number): void {
     this.core.reset(x, z, yaw);

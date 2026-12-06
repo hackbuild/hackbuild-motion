@@ -2425,6 +2425,16 @@ interface FootState {
 One foot's world position this frame, whether it is in stance, and its swing progress.
 
 ```ts
+interface FroudeThresholds {
+  canter: number;
+  pace: number;
+  trot: number;
+}
+```
+
+Froude numbers at which walk gives way to pace, to trot and to canter.
+
+```ts
 const GAIT_NAMES: readonly GaitName[]
 ```
 
@@ -2445,6 +2455,24 @@ type GaitName = "walk" | "pace" | "trot" | "canter" | "gallop"
 ```
 
 A quadruped gait, from slowest to fastest.
+
+```ts
+interface GaitParams {
+  clearanceScale: number;
+  relift: number;
+  smoothstep: boolean;
+  stepThreshold: number;
+  stepTime: number;
+}
+```
+
+Step tuning; the defaults scale with leg length from a leg about 0.4 m long.
+
+```ts
+function gaitParamsFor(legLength: number): GaitParams
+```
+
+The default step tuning for a leg `legLength` meters long.
 
 ```ts
 interface GaitState {
@@ -2568,13 +2596,19 @@ The procedural gait as a backend: integrates the command into root motion and st
 
 ```ts
 class QuadrupedGait {
-  constructor(legs: readonly LegSpec[], legLength: number, opts: { ground?: Ground; paceBias?: number; rng: Rng });
+  constructor(legs: readonly LegSpec[], legLength: number, opts: { ground?: Ground; paceBias?: number; params?: Partial<GaitParams>; rng: Rng; thresholds?: FroudeThresholds });
   readonly legLength: number;
   readonly legs: readonly LegSpec[];
+  readonly params: Readonly<GaitParams>;
   dispose(): void;
   nominal(x: number, z: number, yaw: number): [number, number][];
+  placeFeet(feet: readonly readonly [number, number][]): void;
   reset(x: number, z: number, yaw: number): void;
   setOffsets(offsets: readonly [number, number][]): void;
+  setPaceBias(bias: number): void;
+  setParams(p: Partial<GaitParams>): void;
+  setThresholds(t: FroudeThresholds): void;
+  setWeights(weights: readonly number[] | null): void;
   update(dt: number, pose: { x: number; yaw: number; z: number }, cmd: GaitCommand): GaitState;
 }
 ```

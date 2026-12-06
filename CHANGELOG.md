@@ -4,6 +4,23 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### gait 0.1.5, the caller tunes the oscillator, 2026-12-06
+
+- gait: `QuadrupedGait` takes `params` (relift, step time, step
+  threshold, clearance scale, smoothstep swings) and `thresholds` (the
+  Froude numbers for pace, trot and canter), with `setParams`,
+  `setThresholds` and `setPaceBias` to change them live, `setWeights`
+  for a gait mix of the caller's in place of the Froude choice, and
+  `placeFeet` to stand with the feet where another source left them.
+  `gaitParamsFor(legLength)` gives the defaults; `params` is a copy.
+  A caller's mix drops negative and non finite entries and is scaled to
+  sum to 1, and one with nothing left keeps the speed choice; a step
+  time of 1 ms or less counts as 1 ms (a zero mix or step time froze the
+  legs in review). The Froude state runs under a fixed mix too. The Rust `Gait` has
+  `place`, `fixed_weights` and `GaitParams::smoothstep`. Defaults leave
+  every trace as it was (the golden trace test). For the yard's gait,
+  roadmap step 9.
+
 ### The same samples on macOS and linux, 2026-12-06
 
 - organic 0.1.5: `sample.gamma` below shape 1 and

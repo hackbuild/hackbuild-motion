@@ -147,6 +147,36 @@ describe("oscillator", () => {
     expect(b.motorState().strideFrequency).toBeGreaterThan(0);
   });
 
+  it("the caller sets the gait mix, thresholds, step tuning and hands back the feet", () => {
+    const g = new QuadrupedGait(DOG_LEGS, 0.42, { rng: lcg(2), params: { smoothstep: true }, thresholds: { pace: 9, trot: 9.5, canter: 10 } });
+    expect(g.params.smoothstep).toBe(true);
+    expect(g.params.stepTime).toBe(0.26);
+    g.reset(0, 0, 0);
+    // thresholds far up: 2 m/s still walks
+    let s = g.update(1 / 60, { x: 0, z: 0, yaw: 0 }, { speed: 2, turnRate: 0 });
+    expect(s.weights.walk).toBe(1);
+    g.setWeights([0, 0, 1, 0, 0]);
+    s = g.update(1 / 60, { x: 0, z: 0.03, yaw: 0 }, { speed: 2, turnRate: 0 });
+    expect(s.weights.trot).toBe(1);
+    expect(s.duty).toBeCloseTo(0.42, 12);
+    g.setWeights(null);
+    g.setThresholds({ pace: 0.12, trot: 0.42, canter: 1.5 });
+    s = g.update(1 / 60, { x: 0, z: 0.06, yaw: 0 }, { speed: 2, turnRate: 0 });
+    expect(s.weights.walk).toBeLessThan(1);
+    const spots: [number, number][] = [[0.1, 0.3], [-0.1, 0.3], [0.1, -0.1], [-0.1, -0.1]];
+    g.placeFeet(spots);
+    s = g.update(1 / 60, { x: 0, z: 0.06, yaw: 0 }, { speed: 0, turnRate: 0 });
+    expect(s.standing).toBe(true);
+    s.feet.forEach((f, i) => expect([f.x, f.z, f.stance]).toEqual([...spots[i]!, true]));
+    g.setParams({ stepThreshold: 1 });
+    expect(g.params.smoothstep).toBe(true);
+    expect(g.params.stepThreshold).toBe(1);
+    // a copy: writing to it changes nothing
+    (g.params as { stepThreshold: number }).stepThreshold = 5;
+    expect(g.params.stepThreshold).toBe(1);
+    g.dispose();
+  });
+
   it("steer heads for the goal", () => {
     const s = steer({ x: 0, z: 0, yaw: 0, v: 0 }, { x: 3, z: 0 });
     expect(s.turnRate).toBeGreaterThan(0);

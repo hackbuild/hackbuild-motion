@@ -305,10 +305,12 @@ new QuadrupedGait(
 | ------ | ------ |
 | `legs` | readonly [`LegSpec`](#legspec)[] |
 | `legLength` | `number` |
-| `opts` | \{ `ground?`: [`Ground`](#ground); `paceBias?`: `number`; `rng`: [`Rng`](#rng); \} |
+| `opts` | \{ `ground?`: [`Ground`](#ground); `paceBias?`: `number`; `params?`: `Partial`\<[`GaitParams`](#gaitparams)\>; `rng`: [`Rng`](#rng); `thresholds?`: [`FroudeThresholds`](#froudethresholds); \} |
 | `opts.ground?` | [`Ground`](#ground) |
 | `opts.paceBias?` | `number` |
+| `opts.params?` | `Partial`\<[`GaitParams`](#gaitparams)\> |
 | `opts.rng` | [`Rng`](#rng) |
+| `opts.thresholds?` | [`FroudeThresholds`](#froudethresholds) |
 
 ###### Returns
 
@@ -320,6 +322,22 @@ new QuadrupedGait(
 | ------ | ------ | ------ |
 | <a id="property-leglength"></a> `legLength` | `readonly` | `number` |
 | <a id="property-legs"></a> `legs` | `readonly` | readonly [`LegSpec`](#legspec)[] |
+
+#### Accessors
+
+##### params
+
+###### Get Signature
+
+```ts
+get params(): Readonly<GaitParams>;
+```
+
+A copy of the step tuning in use; change it with `setParams`.
+
+###### Returns
+
+`Readonly`\<[`GaitParams`](#gaitparams)\>
 
 #### Methods
 
@@ -357,6 +375,24 @@ World nominal foot spots for a body pose.
 
 \[`number`, `number`\][]
 
+##### placeFeet()
+
+```ts
+placeFeet(feet): void;
+```
+
+Stands with the feet at world `x z` per leg, as another source left them, every foot planted.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `feet` | readonly (readonly \[`number`, `number`\])[] |
+
+###### Returns
+
+`void`
+
 ##### reset()
 
 ```ts
@@ -392,6 +428,79 @@ Posture foot offsets in the body frame, from `BodyDynamics`.
 | Parameter | Type |
 | ------ | ------ |
 | `offsets` | readonly \[`number`, `number`\][] |
+
+###### Returns
+
+`void`
+
+##### setPaceBias()
+
+```ts
+setPaceBias(bias): void;
+```
+
+Chance of pacing instead of trotting each time the pace band is entered.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `bias` | `number` |
+
+###### Returns
+
+`void`
+
+##### setParams()
+
+```ts
+setParams(p): void;
+```
+
+Changes part of the step tuning. A step time of 1 ms or less counts as 1 ms.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `p` | `Partial`\<[`GaitParams`](#gaitparams)\> |
+
+###### Returns
+
+`void`
+
+##### setThresholds()
+
+```ts
+setThresholds(t): void;
+```
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `t` | [`FroudeThresholds`](#froudethresholds) |
+
+###### Returns
+
+`void`
+
+##### setWeights()
+
+```ts
+setWeights(weights): void;
+```
+
+The caller's gait mix, one weight per table in `GAIT_NAMES` order, in
+place of the Froude choice; `null` lets speed choose again. Negative
+and non finite entries count as 0 and the rest are scaled to sum to 1;
+a mix with nothing left keeps the speed choice.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `weights` | readonly `number`[] \| `null` |
 
 ###### Returns
 
@@ -578,6 +687,20 @@ One foot's world position this frame, whether it is in stance, and its swing pro
 
 ***
 
+### FroudeThresholds
+
+Froude numbers at which walk gives way to pace, to trot and to canter.
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-canter"></a> `canter` | `number` |
+| <a id="property-pace"></a> `pace` | `number` |
+| <a id="property-trot"></a> `trot` | `number` |
+
+***
+
 ### GaitCommand
 
 What the caller asks of the gait each frame: forward speed, turn rate and optional posture weights.
@@ -593,6 +716,22 @@ What the caller asks of the gait each frame: forward speed, turn rate and option
 | `posture.sit?` | `number` | - |
 | <a id="property-speed"></a> `speed` | `number` | Forward speed, m/s. |
 | <a id="property-turnrate"></a> `turnRate` | `number` | Turn rate, rad/s. |
+
+***
+
+### GaitParams
+
+Step tuning; the defaults scale with leg length from a leg about 0.4 m long.
+
+#### Properties
+
+| Property | Type | Description |
+| ------ | ------ | ------ |
+| <a id="property-clearancescale"></a> `clearanceScale` | `number` | Swing and step height scale. |
+| <a id="property-relift"></a> `relift` | `number` | A stance foot left this far behind its spot lifts at once, meters. |
+| <a id="property-smoothstep"></a> `smoothstep` | `boolean` | Ease swings by smoothstep instead of minimum jerk. |
+| <a id="property-stepthreshold"></a> `stepThreshold` | `number` | A standing foot this far off its spot steps back, meters. |
+| <a id="property-steptime"></a> `stepTime` | `number` | Standing step duration, seconds. |
 
 ***
 
@@ -860,6 +999,26 @@ const WAG_MODES: readonly ["still", "slow wide", "fast small", "loose broad", "h
 The eight tail wag modes, in the order `WagInput.modeWeights` uses.
 
 ## Functions
+
+### gaitParamsFor()
+
+```ts
+function gaitParamsFor(legLength): GaitParams;
+```
+
+The default step tuning for a leg `legLength` meters long.
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `legLength` | `number` |
+
+#### Returns
+
+[`GaitParams`](#gaitparams)
+
+***
 
 ### goldenTrace()
 

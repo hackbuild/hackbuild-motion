@@ -87,6 +87,40 @@ impl GaitJs {
     pub fn set_pace_bias(&mut self, bias: f64) {
         self.gait.froude.pace_bias = bias;
     }
+    /// Froude numbers at which walk gives way to pace, to trot and to canter.
+    #[wasm_bindgen(js_name = setThresholds)]
+    pub fn set_thresholds(&mut self, pace: f64, trot: f64, canter: f64) {
+        self.gait.froude.thresholds = crate::froude::FroudeThresholds { pace, trot, canter };
+    }
+    /// Step tuning in meters and seconds; `smoothstep` 1 eases swings by
+    /// smoothstep instead of minimum jerk.
+    #[wasm_bindgen(js_name = setParams)]
+    pub fn set_params(
+        &mut self,
+        relift: f64,
+        step_time: f64,
+        step_threshold: f64,
+        clearance_scale: f64,
+        smoothstep: bool,
+    ) {
+        let p = &mut self.gait.params;
+        p.relift = relift;
+        p.step_time = step_time;
+        p.step_threshold = step_threshold;
+        p.clearance_scale = clearance_scale;
+        p.smoothstep = smoothstep;
+    }
+    /// The caller's gait mix, one weight per table; empty lets speed choose.
+    #[wasm_bindgen(js_name = setWeights)]
+    pub fn set_weights(&mut self, w: &[f64]) {
+        self.gait.fixed_weights = if w.is_empty() { None } else { Some(w.to_vec()) };
+    }
+    /// Stands with the feet at `x z` per leg, every foot planted.
+    #[wasm_bindgen(js_name = placeFeet)]
+    pub fn place_feet(&mut self, xz: &[f64]) {
+        let feet: Vec<[f64; 2]> = xz.as_chunks::<2>().0.to_vec();
+        self.gait.place(&feet);
+    }
     /// Advances one frame; returns a bit per leg that touched down.
     pub fn update(&mut self, dt: f64, x: f64, z: f64, yaw: f64, v: f64, w: f64, posed: f64) -> u32 {
         self.gait.update(

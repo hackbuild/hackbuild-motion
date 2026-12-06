@@ -63,6 +63,8 @@ pub struct GaitParams {
     pub step_threshold: f64,
     /// Swing height scale; tables are written for a leg about 0.4 m long.
     pub clearance_scale: f64,
+    /// Swings and standing steps ease by smoothstep instead of minimum jerk.
+    pub smoothstep: bool,
 }
 
 impl GaitParams {
@@ -74,6 +76,7 @@ impl GaitParams {
             step_time: 0.26,
             step_threshold: 0.06 * k,
             clearance_scale: k,
+            smoothstep: false,
         }
     }
 }
@@ -92,7 +95,20 @@ pub struct Gait {
     pub clearance: f64,
     /// Per leg posture offsets (x, z) added to the nominal spots.
     pub offsets: Vec<[f64; 2]>,
+    /// The caller's gait mix, one weight per table, in place of the
+    /// Froude choice; `None` lets speed choose.
+    pub fixed_weights: Option<Vec<f64>>,
     offs: Vec<f64>,
+}
+
+/// Swing easing: minimum jerk, or smoothstep when `smooth`.
+fn ease(smooth: bool, t: f64) -> f64 {
+    if smooth {
+        let t = clamp(t, 0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    } else {
+        minimum_jerk(t)
+    }
 }
 
 /// Body frame point to world: yaw 0 faces +Z, x is the body's left.
@@ -147,6 +163,7 @@ impl Gait {
             duty: 0.64,
             clearance: 0.0,
             offsets: alloc::vec![[0.0; 2]; n],
+            fixed_weights: None,
             offs: alloc::vec![0.0; n],
         }
     }
@@ -180,7 +197,25 @@ impl Gait {
         )
     }
 
+    /// Stands with each foot at `feet[i]` (world x z), as another source
+    /// (a network, a clip) left them: every foot planted, no step under way.
+    pub fn place(&mut self, feet: &[[f64; 2]]) {
+        for (i, f) in self.feet.iter_mut().enumerate() {
+            let p = feet.get(i).copied().unwrap_or([f.x, f.z]);
+            *f = Foot {
+                x: p[0],
+                y: self.legs[i].toe,
+                z: p[1],
+                stance: true,
+                phase: f.phase,
+                ..Default::default()
+            };
+        }
+        self.standing = true;
+    }
+
     fn weights_for(&mut self, v: f64, rng: &mut dyn Rng) {
+        // the Froude state runs under a fixed mix too, so it is current when the mix is released
         if self.tables.len() == 5 {
             let w = self.froude.update(v, self.params.leg_length, rng);
             self.weights.copy_from_slice(&w);
@@ -189,6 +224,17 @@ impl Gait {
             let k = clamp(v / 1.5, 0.0, 1.0) * (self.tables.len() - 1) as f64;
             for (i, w) in self.weights.iter_mut().enumerate() {
                 *w = (1.0 - libm::fabs(k - i as f64)).max(0.0);
+            }
+        }
+        // the caller's mix, missing, negative and non finite entries taken as 0 and the rest
+        // scaled to sum to 1; a mix with nothing left keeps the speed choice
+        if let Some(w) = &self.fixed_weights {
+            let at = |i: usize| w.get(i).copied().filter(|x| x.is_finite() && *x > 0.0);
+            let sum: f64 = (0..self.weights.len()).filter_map(at).sum();
+            if sum > 0.0 && sum.is_finite() {
+                for (i, x) in self.weights.iter_mut().enumerate() {
+                    *x = at(i).unwrap_or(0.0) / sum;
+                }
             }
         }
     }
@@ -208,6 +254,7 @@ impl Gait {
     pub fn update(&mut self, dt: f64, body: BodyMotion, rng: &mut dyn Rng) -> u32 {
         // a frame clock can step back (an animation frame stamped before the last read); time never runs backward here
         let dt = if dt > 0.0 { dt } else { 0.0 };
+        let smooth = self.params.smoothstep;
         let v = libm::fabs(body.v);
         let n = self.legs.len();
         self.weights_for(v, rng);
@@ -302,7 +349,7 @@ impl Gait {
                     land[0] += vw[0] * duty / fz * 0.5;
                     land[1] += vw[1] * duty / fz * 0.5;
                     ft.land = land;
-                    let e = minimum_jerk(sw);
+                    let e = ease(smooth, sw);
                     ft.x = lerp(ft.lift[0], land[0], e);
                     ft.z = lerp(ft.lift[1], land[1], e);
                     let k = if l.front { 1.15 } else { 1.0 };
@@ -337,9 +384,11 @@ impl Gait {
                 let toe = self.legs[i].toe;
                 let ft = &mut self.feet[i];
                 if let Some((t, a)) = ft.step {
-                    let t = t + dt / self.params.step_time;
+                    // a step time of zero, negative or not a number would never end the step
+                    let st = self.params.step_time;
+                    let t = t + dt / if st > 1e-3 { st } else { 1e-3 };
                     let u = clamp(t, 0.0, 1.0);
-                    let e = minimum_jerk(u);
+                    let e = ease(smooth, u);
                     ft.x = lerp(a[0], s[0], e);
                     ft.z = lerp(a[1], s[1], e);
                     ft.y = toe
@@ -523,6 +572,145 @@ mod tests {
                 }
                 v += 0.1;
             }
+        }
+    }
+
+    #[test]
+    fn fixed_weights_override_the_froude_choice() {
+        let mut g = dog();
+        let mut r = Mulberry32::new(3);
+        g.reset(0.0, 0.0, 0.0);
+        g.fixed_weights = Some(alloc::vec![0.0, 0.0, 1.0, 0.0, 0.0]);
+        let body = BodyMotion {
+            v: 0.5,
+            ..Default::default()
+        };
+        g.update(1.0 / 60.0, body, &mut r);
+        // a walking speed, trotted as the caller asked
+        assert_eq!(g.weights, alloc::vec![0.0, 0.0, 1.0, 0.0, 0.0]);
+        assert!((g.duty - 0.42).abs() < 1e-12);
+        assert!((g.freq - (1.8 + 0.3 * 0.5)).abs() < 1e-12);
+        g.fixed_weights = None;
+        g.update(1.0 / 60.0, body, &mut r);
+        assert!(g.weights[0] > 0.99, "{:?}", g.weights);
+    }
+
+    #[test]
+    fn a_bad_mix_or_step_time_does_not_freeze_the_legs() {
+        let dt = 1.0 / 60.0;
+        for mix in [
+            alloc::vec![],
+            alloc::vec![0.0; 5],
+            alloc::vec![f64::NAN, 0.0, 0.0, 0.0, 0.0],
+            alloc::vec![-1.0, 0.0, 0.0],
+        ] {
+            let mut g = dog();
+            let mut r = Mulberry32::new(8);
+            g.reset(0.0, 0.0, 0.0);
+            g.fixed_weights = Some(mix.clone());
+            let mut body = BodyMotion {
+                v: 0.6,
+                ..Default::default()
+            };
+            let mut landed = 0;
+            for _ in 0..120 {
+                body.z += body.v * dt;
+                landed |= g.update(dt, body, &mut r);
+            }
+            // the speed choice walks on and every foot lands
+            assert!(g.weights[0] > 0.99, "{mix:?} {:?}", g.weights);
+            assert_eq!(landed, 0b1111, "{mix:?}");
+        }
+        // an unscaled mix is scaled, bad entries dropped: half walk, half trot
+        let mut g = dog();
+        let mut r = Mulberry32::new(8);
+        g.fixed_weights = Some(alloc::vec![2.0, f64::NAN, 2.0, -1.0, f64::INFINITY]);
+        g.update(dt, BodyMotion::default(), &mut r);
+        assert_eq!(g.weights, alloc::vec![0.5, 0.0, 0.5, 0.0, 0.0]);
+        assert!((g.duty - (0.64 + 0.42) / 2.0).abs() < 1e-12);
+        for st in [0.0, -1.0, f64::NAN] {
+            let mut g = dog();
+            g.params.step_time = st;
+            g.reset(0.0, 0.0, 0.0);
+            let body = BodyMotion {
+                x: 0.1,
+                ..Default::default()
+            };
+            g.update(dt, body, &mut r);
+            g.update(0.0, body, &mut r);
+            for _ in 0..10 {
+                g.update(dt, body, &mut r);
+            }
+            for f in &g.feet {
+                assert!(f.x.is_finite() && f.stance, "step time {st}: {f:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn froude_stays_current_under_a_fixed_mix() {
+        let mut g = dog();
+        let mut r = Mulberry32::new(9);
+        g.fixed_weights = Some(alloc::vec![1.0]);
+        g.update(
+            1.0 / 60.0,
+            BodyMotion {
+                v: 2.0,
+                ..Default::default()
+            },
+            &mut r,
+        );
+        assert!(g.froude.froude() > 0.5, "{}", g.froude.froude());
+    }
+
+    #[test]
+    fn smoothstep_eases_a_standing_step() {
+        let run = |smooth: bool| {
+            let mut g = dog();
+            g.params.smoothstep = smooth;
+            let mut r = Mulberry32::new(5);
+            g.reset(0.0, 0.0, 0.0);
+            // the body slides 0.1 m left: each foot steps back under it in turn
+            let body = BodyMotion {
+                x: 0.1,
+                ..Default::default()
+            };
+            let dt = g.params.step_time / 4.0;
+            g.update(dt, body, &mut r);
+            g.update(dt, body, &mut r);
+            g.feet[0].x
+        };
+        // from 0.09 to 0.19 m, a quarter through the step: smoothstep 0.15625 of
+        // the way, minimum jerk 0.103515625
+        assert!((run(true) - 0.105625).abs() < 1e-12, "{}", run(true));
+        assert!((run(false) - 0.1003515625).abs() < 1e-12, "{}", run(false));
+    }
+
+    #[test]
+    fn placed_feet_stand_where_they_were_left() {
+        let mut g = dog();
+        let mut r = Mulberry32::new(6);
+        g.reset(0.0, 0.0, 0.0);
+        g.update(
+            0.1,
+            BodyMotion {
+                v: 1.0,
+                ..Default::default()
+            },
+            &mut r,
+        );
+        assert!(!g.standing);
+        let spots = [[0.1, 0.23], [-0.08, 0.21], [0.09, -0.19], [-0.1, -0.2]];
+        g.place(&spots);
+        assert!(g.standing);
+        g.update(1.0 / 60.0, BodyMotion::default(), &mut r);
+        for i in 0..4 {
+            let f = g.feet[i];
+            assert!(
+                f.stance && f.x == spots[i][0] && f.z == spots[i][1],
+                "{i} {f:?}"
+            );
+            assert!((f.y - g.legs[i].toe).abs() < 1e-12);
         }
     }
 
