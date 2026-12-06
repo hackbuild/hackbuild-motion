@@ -258,3 +258,16 @@ describe("cascade", () => {
     b.free();
   });
 });
+
+describe("the same numbers on every platform", () => {
+  // V8 hands Math.pow, ** and Math.tanh to the system math library, which differs between macOS
+  // arm64 and linux x64 in the last bit on some inputs (measured, Chrome 150 and 158, 2026-12-06);
+  // a seeded run that reaches one of them parts across platforms
+  it("calls none of Math.pow, ** or Math.tanh", () => {
+    const dir = join(import.meta.dirname, "..", "src");
+    for (const f of ["index.ts", "scalar.ts", "single.ts", "three.ts", "load.ts"]) {
+      const code = readFileSync(join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+      expect(code, f).not.toMatch(/Math\.(pow|tanh)\b|\*\*/);
+    }
+  });
+});

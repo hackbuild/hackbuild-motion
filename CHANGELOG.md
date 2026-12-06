@@ -4,6 +4,20 @@ Versions follow semver per package; each package is published to npm under @hack
 
 ## 0.2.0 (unreleased)
 
+### The same samples on macOS and linux, 2026-12-06
+
+- organic 0.1.5: `sample.gamma` below shape 1 and
+  `sample.truncatedPowerLaw` take their power from `Math.exp` and
+  `Math.log`. V8 hands `Math.pow`, `**` and `Math.tanh` to the system
+  math library, which differs between macOS arm64 and linux x64 in the
+  last bit on some inputs; every other `Math` function agreed over
+  200,000 seeded inputs each, on Chrome 150 and 158 (measured). A seeded
+  run of the dog yard parted across the two from these. `Pink` doubles
+  its time constants by multiplying. A test fails on any `Math.pow`,
+  `**` or `Math.tanh` in the source. Samples drawn on macOS change in
+  the last bit where the power moved; the Rust samplers are unchanged.
+- presence 0.1.8, avatar-host 0.1.15, motion-views 0.1.14: pins only.
+
 ### Gaze on rigs that do not rest upright, 2026-12-03
 
 - presence 0.1.7: `applyGaze` turned the neck and head about their
